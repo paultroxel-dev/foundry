@@ -3,6 +3,7 @@
 // page's loader and beforeLoad errors to Base44. What a visitor gets back is unchanged.
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
 import { recordRouteError } from "@/lib/error-capture.server";
+import { checkPinnedModels } from "@/lib/modelWatchdog";
 
 // Runs once the router has loaded the page.
 const handler = createStartHandler((ctx) => {
@@ -11,5 +12,9 @@ const handler = createStartHandler((ctx) => {
   }
   return defaultStreamHandler(ctx);
 });
+
+// Fire-and-forget boot check: verifies pinned Venice model IDs against the
+// live catalog. Fail-open (logs on drift/outage, never blocks serving).
+void checkPinnedModels();
 
 export default { fetch: handler };
