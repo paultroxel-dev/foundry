@@ -1,26 +1,43 @@
 import { useState } from "react";
 import { Camera, Trash2 } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+
 import { useBenchLog } from "@/lib/benchLog";
+
+// Blob URL so the browser renders the image in its own tab (a data: URL
+// top-level window is blocked by modern browsers as a navigational hazard).
+function dataUriToBlob(uri) {
+  try {
+    const [meta, b64] = uri.split(",");
+    const mime = meta.match(/^data:(image\/[a-z0-9.+-]+)/i)?.[1] || "image/jpeg";
+    const bytes = atob(b64);
+    const buf = new Uint8Array(bytes.length);
+    for (let i = 0; i < bytes.length; i++) buf[i] = bytes.charCodeAt(i);
+    return new Blob([buf], { type: mime });
+  } catch {
+    return null;
+  }
+}
 
 export default function BenchEntryList() {
   const { entries, removeEntry } = useBenchLog();
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState("");
 
-  const openPhoto = async (entry) => {
-    setBusyId(entry.id);
-    setError("");
-    try {
-      const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({
-        file_uri: entry.photo,
-      });
-      window.open(signed_url, "_blank", "noopener");
-    } catch (err) {
-      setError(err?.message || "That photo could not be opened.");
-    } finally {
-      setBusyId(null);
+  const openPhoto = (entry) => {
+    // Entries hold their own data URI now (no signed-url round trip).
+    // Legacy entries with Base44 file URIs fail honestly.
+    if (!entry.photo?.startsWith("data:image/")) {
+      setError("This old entry's photo was stored on Base44 and cannot be reopened. Attach it again to keep a local copy.");
+      return;
     }
+    const blob = dataUriToBlob(entry.photo);
+    if (!blob) {
+      setError("That photo could not be opened.");
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    window.open(url, "_blank", "noopener");
   };
 
   if (entries.length === 0) {

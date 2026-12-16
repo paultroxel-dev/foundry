@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ImagePlus, Plus } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { toThumbnail } from "@/lib/imageDataURI";
 import { useBenchLog } from "@/lib/benchLog";
 
 const EMPTY = { device: "", date: "", tool: "", summary: "", notes: "", photo: null };
@@ -32,8 +32,9 @@ export default function BenchEntryForm() {
     try {
       let photo = null;
       if (form.photo) {
-        const res = await base44.integrations.Core.UploadPrivateFile({ file: form.photo });
-        photo = res.file_uri;
+        // No upload service: downscaled JPEG data URI stored inline in the
+        // entry (localStorage quota ~5MB/origin is why we thumbnail).
+        photo = await toThumbnail(form.photo, { maxEdge: 1280, quality: 0.82 });
       }
       addEntry({
         device: form.device.trim(),
