@@ -1,11 +1,11 @@
-import { getAccessToken } from "@base44/sdk";
+import { getOwnerToken } from "@/lib/ownerToken";
 
 /**
  * Sends one answer to the marking route. Resolves only with a scorecard, so a
  * failed call can never reach the score panel as a half-filled object.
  */
 export async function requestMark(payload) {
-  const token = getAccessToken();
+  const token = getOwnerToken();
   const response = await fetch("/api/score-answer", {
     method: "POST",
     headers: {

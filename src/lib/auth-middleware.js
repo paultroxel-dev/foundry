@@ -1,4 +1,5 @@
-import { createClientFromRequest, getAccessToken } from "@base44/sdk";
+import { createClientFromRequest } from "@base44/sdk";
+import { getOwnerToken } from "@/lib/ownerToken";
 import { createMiddleware } from "@tanstack/react-start";
 import { getRequest, setResponseStatus } from "@tanstack/react-start/server";
 
@@ -17,7 +18,10 @@ const withGetBase44 = (next, request = getRequest()) => {
 // access rules apply). Anonymous visitors send nothing and get an anonymous client.
 export const authMiddleware = createMiddleware({ type: "function" })
   .client(async ({ next }) => {
-    const token = typeof window === "undefined" ? null : getAccessToken();
+    // Local-owner mode: attach the unlock token from localStorage; the server
+    // middleware verifies it against OWNER_TOKEN. getBase44() stays available
+    // for handlers that still need the platform client (file uploads, slab 2's target).
+    const token = typeof window === "undefined" ? null : getOwnerToken();
     return next({ headers: token ? { Authorization: `Bearer ${token}` } : {} });
   })
   .server(({ next }) => withGetBase44(next));

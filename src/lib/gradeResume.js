@@ -1,11 +1,11 @@
-import { getAccessToken } from "@base44/sdk";
+import { getOwnerToken } from "@/lib/ownerToken";
 
 /**
  * Sends one resume to the grading route. Resolves only with a full grade, so a
  * failed call can never reach the panel as a half-filled object.
  */
 export async function requestResumeGrade(payload) {
-  const token = getAccessToken();
+  const token = getOwnerToken();
   const response = await fetch("/api/grade-resume", {
     method: "POST",
     headers: {
