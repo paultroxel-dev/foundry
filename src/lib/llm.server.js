@@ -100,6 +100,24 @@ export async function invokeLLM({ prompt, response_json_schema, model, file_urls
     err.status = 503;
     throw err;
   }
+  if (response.status === 402) {
+    const detail = await response.text().catch(() => "");
+    const capped = /API_KEY_(?:USD|DIEM)_SPEND_LIMIT_EXCEEDED/.test(detail);
+    console.error(
+      "llm: 402 spend limit",
+      capped ? "epoch budget cap tripped" : "insufficient account balance",
+      detail.slice(0, 500)
+    );
+    const err = new Error(
+      capped
+        ? "AI budget cap reached for today — the key's daily spend limit tripped; it resets next epoch"
+        : "AI provider balance is empty — top up at venice.ai or raise the key's spend limit"
+    );
+    err.status = 503;
+    err.budgetCap = capped;
+    throw err;
+  }
+
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
     console.error("llm: provider error", response.status, detail.slice(0, 500));
@@ -109,6 +127,14 @@ export async function invokeLLM({ prompt, response_json_schema, model, file_urls
   }
 
   const data = await response.json();
+
+  const usage = data?.usage;
+  if (usage) {
+    console.log(
+      `llm: ${chosen} tokens=${usage.total_tokens ?? "?"} (in ${usage.prompt_tokens ?? "?"} / out ${usage.completion_tokens ?? "?"})`
+    );
+  }
+
   const text = data?.choices?.[0]?.message?.content;
   return parseMaybeJSON(text, response_json_schema);
 }
