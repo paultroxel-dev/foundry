@@ -17,6 +17,10 @@ import { ALL_PROBLEMS } from "@/content/practice";
 
 const RULES = [
   {
+    match: /\bshell\b|\bbash\b|command.line|terminal emulator|\bchmod\b|\bstdin\b|\bstdout\b|\bstderr\b/i,
+    ids: ["tlcl", "man-pages", "pop-os"],
+  },
+  {
     match: /\bAI\b|\bLLM\b|prompt injection|language model|retrieval|embedding|quantiz|hallucinat|token budget/i,
     ids: ["vaswani-attention", "owasp-llm", "nist-genai-profile"],
   },

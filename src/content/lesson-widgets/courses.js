@@ -653,4 +653,54 @@ export const COURSE_WIDGETS = {
       e: "Everything before it is reading. The last step is the only one that changes the device's behaviour at the silicon level.",
     },
   },
+
+  // ------------------------------------------------------------- linuxcli
+  "cli-01": {
+    ask: {
+      q: "You type a command and press Enter. Which program parses that line and launches the tool?",
+      choices: ["The terminal emulator", "The shell (bash)", "The kernel", "The pty driver"],
+      a: "The shell (bash)",
+      e: "The terminal emulator draws the window and relays keystrokes through a pty; the shell reads, expands and execs. The kernel schedules what gets launched.",
+    },
+    match: [
+      ["Terminal emulator", "draws the window, relays keystrokes"],
+      ["Shell", "reads lines, expands them, launches programs"],
+      ["Kernel", "provides ptys, schedules the launched process"],
+      ["Serial console", "your Tigard, speaking UART to a target"],
+    ],
+  },
+  "cli-02": {
+    ask: {
+      q: "A file lists as -rw-r-----. Which octal mode is that?",
+      choices: ["600", "640", "644", "740"],
+      a: "640",
+      e: "rw- is 6 for the owner, r-- is 4 for the group, --- is 0 for others. Secrets should go one step further: 600, nothing for group.",
+    },
+    match: [
+      ["d", "directory"],
+      ["l", "symbolic link"],
+      ["c", "character device, like your /dev/ttyUSB0"],
+      ["-", "regular file"],
+    ],
+  },
+  "cli-03": {
+    order: [
+      "The command runs and writes stdout into the pipe buffer",
+      "grep reads the pipe and filters the lines",
+      "wc counts what survived the filter",
+      "The pipeline reports the LAST stage's exit code",
+    ],
+    prompt: "Trace ls | grep error | wc -l end to end",
+    ask: {
+      q: "You run ./validate.sh > log.txt and the validator's error text appears on screen anyway. Why?",
+      choices: [
+        "Errors went to stdout",
+        "Errors went to stderr, which still points at the terminal",
+        "The log file was full",
+        "The shell suppressed the redirect",
+      ],
+      a: "Errors went to stderr, which still points at the terminal",
+      e: "stderr is a separate descriptor. Add 2> log.txt or 2>&1 AFTER the stdout redirect — a clean log with a failed run is exactly this smell.",
+    },
+  },
 };

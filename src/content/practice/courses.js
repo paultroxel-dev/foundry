@@ -212,4 +212,90 @@ export const COURSE_PROBLEMS = [
       "**(a)** fc = 1/(2π × 1000 × 1×10⁻⁶) = **159 Hz**.\n\n**(b)** f/fc = 62.8; |H| = 1/√(1 + 62.8²) ≈ 0.0159 → **−36 dB**. One decade above the corner is −20 dB, so 10 kHz (two decades) should be about −40 dB; the exact value is −36 dB because you are not yet fully asymptotic.\n\n**(c)** **−45°** at the corner, tending to −90° far above it. Phase is the delay you see on a scope: at fc, the output lags by an eighth of a cycle.\n\n**(d)** No. Cascading two identical RC sections gives −6 dB at the point where each was −3 dB, and the combined corner moves up by a factor of √(√2 − 1) ≈ 0.64 — about 102 Hz. Buffering between them (an op-amp) restores the first-order behaviour; without a buffer, the second stage loads the first and the maths stops being two independent poles.",
     refs: ["aac_ac", "ocw6002"],
   },
+
+  // ------------------------------------------------------------- linuxcli
+  {
+    id: "course-linuxcli-layers",
+    course: "linuxcli",
+    lesson: "cli-01",
+    kind: "worked",
+    level: "intro",
+    title: "Name the layers",
+    prompt:
+      "Your FPGA board reboots into a text-only emergency console.\n\n**(a)** Which layer is missing compared to your normal GNOME session: the shell, the terminal emulator, or the kernel?\n**(b)** Name the shell builtin that tells you whether `cd` is a builtin or a program.\n**(c)** Why can you replace bash with zsh without touching the kernel?\n**(d)** On your bench, which device is playing the role of the *console* when you probe a target's UART pins?",
+    hint: "The emergency console drops the graphical layer; the serial adapter on the target speaks to whatever reads it.",
+    solution:
+      "**(a)** The terminal emulator. The kernel and a shell (sh) are both still running — that is exactly why the machine is still operable.\n\n**(b)** `type cd` reports \"cd is a shell builtin\". `which cd` finds nothing, which is the same answer from the other direction.\n\n**(c)** Because the shell is an ordinary userland program. It talks to the kernel through the same syscalls as any process; swapping it swaps userspace, not the system.\n\n**(d)** The Tigard. A UART bridge attached to the target's console pins *is* the console: when the target panics, its last words arrive over that wire.",
+    refs: ["tlcl", "man_pages_cli"],
+  },
+  {
+    id: "course-linuxcli-mansections",
+    course: "linuxcli",
+    lesson: "cli-01",
+    kind: "practice",
+    level: "intro",
+    title: "Sections of the manual",
+    prompt:
+      "**(a)** What is the difference between `man 1 passwd` and `man 5 passwd`?\n**(b)** Which manual section documents `/dev` special files, and why does a bench worker care?\n**(c)** You do not know the command name. What is the search move?",
+    hint: "Section numbers separate commands (1), system calls (2), library calls (3), special files (4), file formats (5), games (6), misc (7), admin (8).",
+    solution:
+      "**(a)** Section 1 documents the *command* passwd (change your password); section 5 documents the */etc/passwd file format* — what fields a user entry carries. Auditing a target's /etc/passwd is section-5 knowledge.\n\n**(b)** Section 4. It tells you what `/dev/ttyUSB0` and friends are supposed to be, which is the first check when a flashing tool claims the device is missing.\n\n**(c)** `man -k keyword` (equivalently `apropos`) searches the one-line descriptions. Search first, read second.",
+    refs: ["man_pages_cli", "tlcl"],
+  },
+  {
+    id: "course-linuxcli-permissions",
+    course: "linuxcli",
+    lesson: "cli-02",
+    kind: "worked",
+    level: "core",
+    title: "Read a mode line cold",
+    prompt:
+      "A credential file shows:\n\n```\n-rw-r----- 1 paul paul 59 Dec 15 23:31 foundry.token\n```\n\n**(a)** Give the octal mode.\n**(b)** What does `chmod 600` change, concretely?\n**(c)** With umask 022, a new file is created with which mode, and why is that *wrong* for a secret?\n**(d)** Why can a directory be listable (`r`) but not enterable (`x`)?",
+    hint: "Each triple encodes in octal: r=4, w=2, x=1. umask subtracts; defaults are 666 for files.",
+    solution:
+      "**(a)** 640: rw-(6) for owner, r--(4) for group, ---(0) for others.\n\n**(b)** It removes group-read: the group column becomes ---. Owner keeps rw-, others keep nothing. The file becomes private to you alone — the minimum standard for keys and tokens (Foundry doctrine: chmod 600, verified, never assumed).\n\n**(c)** 666 minus 022 = 644, meaning *world-readable*. Any other local user (or any process that becomes one) can read a 644 secret — that is why the doctrine is explicit rather than relying on defaults.\n\n**(d)** r on a directory grants listing names; x grants traversal (entering, accessing entries by path). Without x you can watch the door but never walk through it.",
+    refs: ["tlcl", "man_pages_cli"],
+  },
+  {
+    id: "course-linuxcli-devtree",
+    course: "linuxcli",
+    lesson: "cli-02",
+    kind: "practice",
+    level: "core",
+    title: "Your Tigard is a file",
+    prompt:
+      "You plug a USB-UART adapter in and a flash tool says \"no device found\".\n\n**(a)** Give the one-command check for whether the kernel enumerated the device.\n**(b)** What does the leading `c` in `crw-rw----` mean, and how does that differ from a regular file?\n**(c)** The mode shows `rw-rw----` with group `dialout`. What does membership in dialout grant, and what is the safe way to get it?\n**(d)** Where would you look for the udev rule that created the access?",
+    hint: "Device files live in /dev and are described by manual section 4.",
+    solution:
+      "**(a)** `ls -l /dev/ttyUSB*` (or `dmesg | tail` for the kernel's own account of what arrived). Absent device file = enumeration failed; present file = the tool's permission or path expectation is the problem.\n\n**(b)** A character device: the file is a doorway to a driver delivering byte streams, not storage. Reading it reads the device; there is no seek.\n\n**(c)** Read-write access to serial devices. The safe way is `usermod -aG dialout $USER` plus a re-login — membership, not chmod 666 on the device node. Group-based grants keep an audit trail.\n\n**(d)** Under /etc/udev/rules.d/ — udev assigns the group when the device appears, which is also a supply-chain-adjacent audit point: whoever writes udev rules decides what your ports grant.",
+    refs: ["man_pages_cli", "tlcl"],
+  },
+  {
+    id: "course-linuxcli-streams",
+    course: "linuxcli",
+    lesson: "cli-03",
+    kind: "practice",
+    level: "core",
+    title: "Where does the error text go?",
+    prompt:
+      "You run `./capture.sh > trace.log 2>&1` and later `./capture.sh 2>&1 > trace.log`.\n\n**(a)** In the first form, where do stdout and stderr each end up?\n**(b)** In the second form, why does error text still reach the terminal?\n**(c)** A teammate's log looks perfectly clean but the run failed. What single most likely mistake does that indicate?\n**(d)** Rewrite the first command so the merged output is visible live *and* saved.",
+    hint: "Redirections apply left to right, and 2>&1 points stderr at wherever stdout points at that moment.",
+    solution:
+      "**(a)** Both in trace.log: stdout is redirected first, then stderr follows it.\n\n**(b)** 2>&1 fires while stdout still points at the terminal — stderr merges into the *screen* — and only afterwards does stdout move to the file. Order is the whole trick.\n\n**(c)** Errors were never captured: stderr went to the terminal and vanished on scroll. Clean logs on a failed run are a signature of forgotten 2> — never interpret a tidy log as a green light.\n\n**(d)** `./capture.sh 2>&1 | tee trace.log` — tee watches and saves simultaneously, the standard capture-workflow move.",
+    refs: ["tlcl", "man_pages_cli"],
+  },
+  {
+    id: "course-linuxcli-gate",
+    course: "linuxcli",
+    lesson: "cli-03",
+    kind: "worked",
+    level: "core",
+    title: "The gate that did not halt",
+    prompt:
+      "A pipeline from a real project (names changed, wound real):\n\n```\npython3 check.py && git commit -m \"validated\" && git push\n```\n\n`check.py` printed `ASSERTION FAILED` — yet the commit and push executed anyway.\n\n**(a)** Name the two ways a Python script can exit 0 after an assertion fails.\n**(b)** Why does the && chain not protect you here?\n**(c)** Give the two structural fixes that make the gate honest.\n**(d)** What is the audit move *after* you notice the breach, before any repair?",
+    hint: "The chain trusts exit codes; something between the assertion and the process boundary ate the failure.",
+    solution:
+      "**(a)** The assertion ran inside a `try/except` that swallowed the exception, or the script called `sys.exit()` / fell off the end without propagating the nonzero code. Either way the process exits 0 and the chain hears \"success\".\n\n**(b)** `&&` only checks the exit code of the *immediately preceding process*. If the failing condition never reaches the exit code, the contract is broken and the shell proceeds — it did exactly what it was told.\n\n**(c)** Make the gate its own chain link, exiting nonzero itself (assertions uncaught, `sys.exit(1)` paths real); in scripted pipelines add `set -o pipefail` and treat gate failure as fatal. Never bury a gate inside a wrapper that can eat its status.\n\n**(d)** Verify the committed tree directly — `git show` / `git diff` against what you believe shipped — because a chain that \"mostly worked\" cannot testify about its own output. This exact rule is Foundry's gate-execution doctrine.",
+    refs: ["tlcl", "man_pages_cli"],
+  },
 ];

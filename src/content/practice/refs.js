@@ -1,6 +1,8 @@
 // Every problem points at something you can read afterwards. Textbooks carry a
 // chapter and no URL (the book is the book); everything else is a live link.
 export const REFS = {
+  tlcl: { label: "Shotts, The Linux Command Line, 7th Internet ed. — ch. 1-6", url: "http://linuxcommand.org/tlcl.php" },
+  man_pages_cli: { label: "Linux man pages, online (man7.org) — sections 1, 4, 5, 8", url: "https://man7.org/linux/man-pages/" },
   csapp2: {
     label: "Bryant & O'Hallaron, CS:APP 3e, ch. 2 — Representing and manipulating information",
     url: null,

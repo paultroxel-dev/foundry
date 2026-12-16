@@ -2,6 +2,7 @@ import signals from "./signals";
 import circuits from "./circuits";
 import cfw from "./cfw";
 import logic from "./logic";
+import linuxcli from "./linuxcli";
 import surface from "./surface";
 import firmware from "./firmware";
 import sidechannel from "./sidechannel";
@@ -52,6 +53,7 @@ export const COURSES = [
   circuits,
   cfw,
   logic,
+  linuxcli,
   surface,
   firmware,
   sidechannel,
