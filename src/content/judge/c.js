@@ -1,0 +1,344 @@
+const C_HEADER = "#include <stdio.h>\n#include <stdint.h>\n\nint main(void) {\n";
+
+export const C_TRACK = {
+  id: "c",
+  language: "c",
+  title: "C on the metal",
+  blurb:
+    "The language firmware is actually written in. Fixed-width types, pointers, masks and a real binary parser, with the buffer over-read that ends up in every CVE list.",
+  level: "after python",
+  modules: [
+    {
+      id: "c-types",
+      title: "Types, width and printf",
+      summary: "Why the width is part of the type, and why the format specifier is not decoration.",
+      teach: {
+        lead:
+          "In C the width is part of the type, and a wrong format specifier prints the wrong bytes. Firmware code includes `stdint.h` so the width is never a guess, whatever the compiler decides an `int` is.",
+        points: [
+          "`uint8_t`, `uint16_t`, `uint32_t` state the width; `unsigned` does not.",
+          "`%02x` prints two lowercase hex digits; `%u` prints unsigned; `%zu` is for `size_t`.",
+          "`scanf(\"%x\", &v)` reads hex into a `uint32_t`.",
+          "Arithmetic promotes `uint8_t` to `int`, so mask after shifting if the width matters.",
+        ],
+        example: {
+          caption: "One word, three ways to read its low byte",
+          stdin: "",
+          expected: "low byte = 0xad\nunsigned = 173\nsigned   = -83\n",
+          code:
+            '#include <stdio.h>\n#include <stdint.h>\n\nint main(void) {\n    uint16_t raw = 0xDEAD;\n    uint8_t low = raw & 0xFF;\n    printf("low byte = 0x%02x\\n", low);\n    printf("unsigned = %u\\n", low);\n    printf("signed   = %d\\n", (int8_t)low);\n    return 0;\n}\n',
+        },
+        gotcha:
+          "`printf(\"%d\", some_uint8)` works only because of integer promotion. The same mistake with `%s` on a buffer that is not terminated is the classic crash.",
+        check: {
+          q: "Which type is exactly 16 bits wide on every platform?",
+          options: ["uint16_t", "unsigned", "int", "short"],
+          answer: 0,
+          why: "The fixed-width types from stdint.h exist precisely because int and short are not guaranteed widths.",
+        },
+      },
+      exercises: [
+        {
+          id: "c-types-1",
+          title: "Low byte in hex",
+          difficulty: "warmup",
+          prompt: "Read one hexadecimal value (up to 32 bits) and print its low byte as two lowercase hex digits.",
+          io: "in: `dead` · out: `ad`",
+          starter: C_HEADER + '    uint32_t value = 0;\n    if (scanf("%x", &value) != 1) return 1;\n    /* print the low byte */\n    return 0;\n}\n',
+          tests: [
+            { stdin: "dead\n", expected: "ad\n" },
+            { stdin: "1234\n", expected: "34\n" },
+          ],
+          hints: ["`value & 0xFFu` keeps the low byte.", '`printf("%02x\\n", ...)`'],
+          solution:
+            '#include <stdio.h>\n#include <stdint.h>\n\nint main(void) {\n    uint32_t value = 0;\n    if (scanf("%x", &value) != 1) return 1;\n    printf("%02x\\n", value & 0xFFu);\n    return 0;\n}\n',
+        },
+        {
+          id: "c-types-2",
+          title: "Sign-extend a byte",
+          difficulty: "warmup",
+          prompt: "Read a two-digit hex byte and print its value as a signed decimal integer.",
+          io: "in: `ff` · out: `-1`",
+          starter: C_HEADER + '    uint32_t value = 0;\n    if (scanf("%x", &value) != 1) return 1;\n    /* reinterpret the low byte as signed */\n    return 0;\n}\n',
+          tests: [
+            { stdin: "ff\n", expected: "-1\n" },
+            { stdin: "7f\n", expected: "127\n" },
+            { stdin: "80\n", expected: "-128\n" },
+          ],
+          hints: ["Cast to `int8_t` after masking: `(int8_t)(value & 0xFF)`."],
+          solution:
+            '#include <stdio.h>\n#include <stdint.h>\n\nint main(void) {\n    uint32_t value = 0;\n    if (scanf("%x", &value) != 1) return 1;\n    int8_t signed_byte = (int8_t)(value & 0xFF);\n    printf("%d\\n", signed_byte);\n    return 0;\n}\n',
+        },
+        {
+          id: "c-types-3",
+          title: "Clear the mask bits",
+          difficulty: "core",
+          prompt:
+            "Read two hex values on one line, `value` and `mask`. Print the value with every bit in the mask cleared, as lowercase hex with no `0x` prefix.",
+          io: "in: `ff 0f` · out: `f0`",
+          starter: C_HEADER + '    uint32_t value = 0, mask = 0;\n    if (scanf("%x %x", &value, &mask) != 2) return 1;\n    /* clear every bit of mask in value */\n    return 0;\n}\n',
+          tests: [
+            { stdin: "ff 0f\n", expected: "f0\n" },
+            { stdin: "dead beef\n", expected: "4000\n" },
+          ],
+          hints: ["`value & ~mask`", '`printf("%x\\n", ...)` prints without the prefix.'],
+          solution:
+            '#include <stdio.h>\n#include <stdint.h>\n\nint main(void) {\n    uint32_t value = 0, mask = 0;\n    if (scanf("%x %x", &value, &mask) != 2) return 1;\n    printf("%x\\n", value & ~mask);\n    return 0;\n}\n',
+        },
+      ],
+    },
+    {
+      id: "c-pointers",
+      title: "Pointers, arrays and the stack",
+      summary: "An array name is an address. Everything else follows from that.",
+      teach: {
+        lead:
+          "An array name is the address of its first element. Once that clicks, `p[i]`, `*(p + i)` and `&a[i]` are the same statement in three spellings, and walking a buffer stops being mysterious.",
+        points: [
+          "`int *p = a;` then `*p++` reads and advances in one expression.",
+          "`sizeof(a) / sizeof(a[0])` is the element count of a real array, never of a pointer.",
+          "Two pointers from both ends reverse a buffer with no extra storage.",
+          "Reading past the end is undefined behaviour, not 'some garbage you can ignore'.",
+        ],
+        example: {
+          caption: "A pointer walk, the element count and one indexed read",
+          stdin: "",
+          expected: "sum = 14\ncount = 5\nthird = 4\n",
+          code:
+            '#include <stdio.h>\n\nint main(void) {\n    int a[5] = {3, 1, 4, 1, 5};\n    int *p = a;\n    int sum = 0;\n    while (p < a + 5) sum += *p++;\n    printf("sum = %d\\n", sum);\n    printf("count = %zu\\n", sizeof(a) / sizeof(a[0]));\n    printf("third = %d\\n", *(a + 2));\n    return 0;\n}\n',
+        },
+        gotcha: "`sizeof(p)` on a pointer is 8, not the array length. Pass the length next to the pointer, every time.",
+        check: {
+          q: "`a[3]` is the same as which expression?",
+          options: ["*(a + 3)", "*a + 3", "&a + 3", "a + 3"],
+          answer: 0,
+          why: "Indexing is defined as adding the offset to the base address and dereferencing it.",
+        },
+      },
+      exercises: [
+        {
+          id: "c-pointers-1",
+          title: "Sum with a pointer walk",
+          difficulty: "warmup",
+          prompt: "Read n, then n integers. Print their sum. Walk the array with a pointer rather than indexing it.",
+          io: "in: `5` then `3 1 4 1 5` · out: `14`",
+          starter:
+            '#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int n = 0;\n    if (scanf("%d", &n) != 1 || n <= 0) return 1;\n    int *a = malloc((size_t)n * sizeof *a);\n    for (int i = 0; i < n; i++) scanf("%d", &a[i]);\n    /* walk with a pointer and print the sum */\n    free(a);\n    return 0;\n}\n',
+          tests: [
+            { stdin: "5\n3 1 4 1 5\n", expected: "14\n" },
+            { stdin: "3\n-2 7 0\n", expected: "5\n" },
+          ],
+          hints: ["`int *p = a; int sum = 0; while (p < a + n) sum += *p++;`"],
+          solution:
+            '#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int n = 0;\n    if (scanf("%d", &n) != 1 || n <= 0) return 1;\n    int *a = malloc((size_t)n * sizeof *a);\n    for (int i = 0; i < n; i++) scanf("%d", &a[i]);\n    int *p = a;\n    int sum = 0;\n    while (p < a + n) sum += *p++;\n    printf("%d\\n", sum);\n    free(a);\n    return 0;\n}\n',
+        },
+        {
+          id: "c-pointers-2",
+          title: "Reverse in place",
+          difficulty: "core",
+          prompt:
+            "Read n then n integers. Reverse the array in place using two pointers, then print it space separated with no trailing space.",
+          io: "in: `4` then `1 2 3 4` · out: `4 3 2 1`",
+          starter:
+            '#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int n = 0;\n    if (scanf("%d", &n) != 1 || n <= 0) return 1;\n    int *a = malloc((size_t)n * sizeof *a);\n    for (int i = 0; i < n; i++) scanf("%d", &a[i]);\n    /* reverse with two pointers */\n    for (int i = 0; i < n; i++) printf(i ? " %d" : "%d", a[i]);\n    printf("\\n");\n    free(a);\n    return 0;\n}\n',
+          tests: [
+            { stdin: "4\n1 2 3 4\n", expected: "4 3 2 1\n" },
+            { stdin: "1\n9\n", expected: "9\n" },
+          ],
+          hints: ["`for (int *l = a, *r = a + n - 1; l < r; l++, r--) { int t = *l; *l = *r; *r = t; }`"],
+          solution:
+            '#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int n = 0;\n    if (scanf("%d", &n) != 1 || n <= 0) return 1;\n    int *a = malloc((size_t)n * sizeof *a);\n    for (int i = 0; i < n; i++) scanf("%d", &a[i]);\n    for (int *l = a, *r = a + n - 1; l < r; l++, r--) {\n        int t = *l;\n        *l = *r;\n        *r = t;\n    }\n    for (int i = 0; i < n; i++) printf(i ? " %d" : "%d", a[i]);\n    printf("\\n");\n    free(a);\n    return 0;\n}\n',
+        },
+        {
+          id: "c-pointers-3",
+          title: "Byte-swap a 16-bit value",
+          difficulty: "core",
+          prompt:
+            "Read a 16-bit hex value and print it with its two bytes swapped, as four lowercase hex digits. This is the fix for a sensor that sends big-endian into a little-endian driver.",
+          io: "in: `1234` · out: `3412`",
+          starter: C_HEADER + '    uint32_t value = 0;\n    if (scanf("%x", &value) != 1) return 1;\n    /* print the two bytes in the other order */\n    return 0;\n}\n',
+          tests: [
+            { stdin: "1234\n", expected: "3412\n" },
+            { stdin: "00ff\n", expected: "ff00\n" },
+          ],
+          hints: ['`printf("%02x%02x\\n", value & 0xFF, (value >> 8) & 0xFF)`'],
+          solution:
+            '#include <stdio.h>\n#include <stdint.h>\n\nint main(void) {\n    uint32_t value = 0;\n    if (scanf("%x", &value) != 1) return 1;\n    printf("%02x%02x\\n", value & 0xFF, (value >> 8) & 0xFF);\n    return 0;\n}\n',
+        },
+      ],
+    },
+    {
+      id: "c-structs",
+      title: "Structs, flags and packed headers",
+      summary: "One register, named fields, and the shift that reads each of them.",
+      teach: {
+        lead:
+          "A register is a set of named fields in one word. There are two ways to model it: shifts and masks, which are explicit and portable, or a struct of bitfields, which reads nicely but whose layout is up to the compiler. Production code masks at the wire and uses structs inside.",
+        points: [
+          "`(v >> 3) & 0x7` reads the 3-bit field starting at bit 3.",
+          "`v |= 1u << 5` sets a bit; `v &= ~(1u << 5)` clears it.",
+          "Bitfield order inside a byte is implementation-defined: never parse a wire format with one.",
+          "`memcpy` into a `uint32_t` assembles a header without alignment faults.",
+        ],
+        example: {
+          caption: "Packing three fields into one control byte, then reading them back",
+          stdin: "",
+          expected: "reg = 0x17\nenabled = 1\nmode    = 3\nirq     = 1\n",
+          code:
+            '#include <stdio.h>\n#include <stdint.h>\n\nint main(void) {\n    uint8_t reg = 0;\n    reg |= 1u << 0;\n    reg |= 3u << 1;\n    reg |= 1u << 4;\n    printf("reg = 0x%02x\\n", reg);\n    printf("enabled = %u\\n", (reg >> 0) & 0x1);\n    printf("mode    = %u\\n", (reg >> 1) & 0x7);\n    printf("irq     = %u\\n", (reg >> 4) & 0x1);\n    return 0;\n}\n',
+        },
+        gotcha: "`1 << 31` is signed overflow. Write `1u << 31`, every time, even when the compiler lets it through.",
+        check: {
+          q: "How do you read the 3-bit field at bits 1-3?",
+          options: ["(reg >> 1) & 0x7", "(reg >> 3) & 0x1", "reg & 0x3", "(reg & 0x7) >> 3"],
+          answer: 0,
+          why: "Shift the field down to bit 0 first, then mask with a value that covers its width.",
+        },
+      },
+      exercises: [
+        {
+          id: "c-structs-1",
+          title: "Pack a control register",
+          difficulty: "warmup",
+          prompt:
+            "Read three decimal integers on one line: `enabled` (0 or 1), `mode` (0-7) and `irq` (0 or 1). Pack them into one byte: bit 0 enabled, bits 1-3 mode, bit 4 irq. Print the byte as two lowercase hex digits.",
+          io: "in: `1 3 1` · out: `17`",
+          starter:
+            '#include <stdio.h>\n#include <stdint.h>\n\nint main(void) {\n    unsigned enabled = 0, mode = 0, irq = 0;\n    if (scanf("%u %u %u", &enabled, &mode, &irq) != 3) return 1;\n    uint8_t reg = 0;\n    /* pack the three fields */\n    printf("%02x\\n", reg);\n    return 0;\n}\n',
+          tests: [
+            { stdin: "1 3 1\n", expected: "17\n" },
+            { stdin: "0 0 0\n", expected: "00\n" },
+            { stdin: "1 7 0\n", expected: "0f\n" },
+          ],
+          hints: ["`reg |= (enabled & 1) << 0;`", "`reg |= (mode & 0x7) << 1;` and `reg |= (irq & 1) << 4;`"],
+          solution:
+            '#include <stdio.h>\n#include <stdint.h>\n\nint main(void) {\n    unsigned enabled = 0, mode = 0, irq = 0;\n    if (scanf("%u %u %u", &enabled, &mode, &irq) != 3) return 1;\n    uint8_t reg = 0;\n    reg |= (enabled & 0x1u) << 0;\n    reg |= (mode & 0x7u) << 1;\n    reg |= (irq & 0x1u) << 4;\n    printf("%02x\\n", reg);\n    return 0;\n}\n',
+        },
+        {
+          id: "c-structs-2",
+          title: "Unpack the same register",
+          difficulty: "warmup",
+          prompt: "Read one hex byte and print its three fields as `enabled mode irq` in decimal.",
+          io: "in: `17` · out: `1 3 1`",
+          starter:
+            '#include <stdio.h>\n#include <stdint.h>\n\nint main(void) {\n    unsigned value = 0;\n    if (scanf("%x", &value) != 1) return 1;\n    /* extract the three fields */\n    return 0;\n}\n',
+          tests: [
+            { stdin: "17\n", expected: "1 3 1\n" },
+            { stdin: "0f\n", expected: "1 7 0\n" },
+          ],
+          hints: ['`printf("%u %u %u\\n", value & 1, (value >> 1) & 7, (value >> 4) & 1);`'],
+          solution:
+            '#include <stdio.h>\n#include <stdint.h>\n\nint main(void) {\n    unsigned value = 0;\n    if (scanf("%x", &value) != 1) return 1;\n    printf("%u %u %u\\n", value & 0x1u, (value >> 1) & 0x7u, (value >> 4) & 0x1u);\n    return 0;\n}\n',
+        },
+        {
+          id: "c-structs-3",
+          title: "Decode a two-byte header",
+          difficulty: "core",
+          prompt:
+            "Read four hex digits, one big-endian 16-bit header. Print the version (the top 4 bits) and the length (the remaining 12 bits) as decimal, separated by a space.",
+          io: "in: `a12f` · out: `10 303`",
+          starter: C_HEADER + '    uint32_t header = 0;\n    if (scanf("%x", &header) != 1) return 1;\n    /* print version and length */\n    return 0;\n}\n',
+          tests: [
+            { stdin: "a12f\n", expected: "10 303\n" },
+            { stdin: "0123\n", expected: "0 291\n" },
+          ],
+          hints: ["Version is `(header >> 12) & 0xF`; length is `header & 0xFFF`."],
+          solution:
+            '#include <stdio.h>\n#include <stdint.h>\n\nint main(void) {\n    uint32_t header = 0;\n    if (scanf("%x", &header) != 1) return 1;\n    printf("%u %u\\n", (header >> 12) & 0xFu, header & 0xFFFu);\n    return 0;\n}\n',
+        },
+      ],
+    },
+    {
+      id: "c-parse",
+      title: "Dynamic memory and a real parser",
+      summary: "Walking a TLV buffer without reading past its end.",
+      teach: {
+        lead:
+          "A TLV record is the smallest real binary format: one byte type, one byte length, then that many payload bytes. Bluetooth advertisements, firmware update blocks and configuration stores are all variations on it. Parsing one safely is the same problem every time: check the length against what is left before you read it.",
+        points: [
+          "`malloc` returns uninitialised memory; `calloc` zeroes it.",
+          "Every successful `malloc` needs exactly one `free`, on every exit path.",
+          "Walk with an index, not with a pointer you will need to get back to the start from.",
+          "A length field is attacker-controlled: bound it before trusting it.",
+        ],
+        example: {
+          caption: "Two TLV records, with the truncation check that keeps it honest",
+          stdin: "",
+          expected: "type 0x01, 2 bytes, first 0xaa\ntype 0x02, 1 bytes, first 0x7f\n",
+          code:
+            '#include <stdio.h>\n#include <stdint.h>\n\nint main(void) {\n    const uint8_t buf[] = {0x01, 0x02, 0xAA, 0xBB, 0x02, 0x01, 0x7F};\n    size_t i = 0;\n    while (i + 1 < sizeof buf) {\n        uint8_t type = buf[i];\n        uint8_t len = buf[i + 1];\n        if (i + 2 + len > sizeof buf) break;\n        printf("type 0x%02x, %u bytes, first 0x%02x\\n", type, len, buf[i + 2]);\n        i += 2 + len;\n    }\n    return 0;\n}\n',
+        },
+        gotcha:
+          "Trusting `len` before checking the bytes remaining is a buffer over-read: the shape of a whole class of CVEs, and one a fuzzer finds in minutes.",
+        check: {
+          q: "Before using a length field from the wire you must:",
+          options: [
+            "check it against the bytes remaining",
+            "trust it, the sender set it",
+            "print it for the log",
+            "cast it to int",
+          ],
+          answer: 0,
+          why: "The length is input, and input is untrusted. Bounding it against the buffer is the check that prevents the over-read.",
+        },
+      },
+      exercises: [
+        {
+          id: "c-parse-1",
+          title: "Sum TLV payloads",
+          difficulty: "core",
+          prompt:
+            "Read a hex string of TLV records (type, length, payload...). Print the total number of payload bytes whose type is 0x01. Ignore a truncated trailing record.",
+          io: "in: `0102aabb02017f` · out: `2`",
+          starter:
+            '#include <stdio.h>\n#include <string.h>\n#include <stdint.h>\n\nint main(void) {\n    char hex[512];\n    if (scanf("%511s", hex) != 1) return 1;\n    uint8_t buf[256];\n    size_t n = strlen(hex) / 2;\n    for (size_t i = 0; i < n; i++) {\n        unsigned byte = 0;\n        sscanf(hex + 2 * i, "%2x", &byte);\n        buf[i] = (uint8_t)byte;\n    }\n    /* walk the records and add the 0x01 payload lengths */\n    return 0;\n}\n',
+          tests: [
+            { stdin: "0102aabb02017f\n", expected: "2\n" },
+            { stdin: "0101aa0102bbcc\n", expected: "3\n" },
+          ],
+          hints: [
+            "The loop is `while (i + 1 < n)`, then `type = buf[i]; len = buf[i + 1];`",
+            "Break when `i + 2 + len > n`, otherwise advance by `2 + len`.",
+          ],
+          solution:
+            '#include <stdio.h>\n#include <string.h>\n#include <stdint.h>\n\nint main(void) {\n    char hex[512];\n    if (scanf("%511s", hex) != 1) return 1;\n    uint8_t buf[256];\n    size_t n = strlen(hex) / 2;\n    for (size_t i = 0; i < n; i++) {\n        unsigned byte = 0;\n        sscanf(hex + 2 * i, "%2x", &byte);\n        buf[i] = (uint8_t)byte;\n    }\n    unsigned total = 0;\n    size_t i = 0;\n    while (i + 1 < n) {\n        uint8_t type = buf[i];\n        uint8_t len = buf[i + 1];\n        if (i + 2 + len > n) break;\n        if (type == 0x01) total += len;\n        i += 2 + len;\n    }\n    printf("%u\\n", total);\n    return 0;\n}\n',
+        },
+        {
+          id: "c-parse-2",
+          title: "CRC-8 in C",
+          difficulty: "core",
+          prompt:
+            "Read a hex string of bytes and print the CRC-8 (polynomial 0x07, initial value 0x00, no reflection, no final XOR) as two lowercase hex digits.",
+          io: "in: `313233343536373839` · out: `f4`",
+          starter:
+            '#include <stdio.h>\n#include <string.h>\n#include <stdint.h>\n\nint main(void) {\n    char hex[512];\n    if (scanf("%511s", hex) != 1) return 1;\n    uint8_t crc = 0;\n    for (size_t i = 0; i + 1 < strlen(hex); i += 2) {\n        unsigned byte = 0;\n        sscanf(hex + i, "%2x", &byte);\n        crc ^= (uint8_t)byte;\n        for (int bit = 0; bit < 8; bit++) {\n            /* shift, and xor the polynomial when the top bit was set */\n        }\n    }\n    printf("%02x\\n", crc);\n    return 0;\n}\n',
+          tests: [
+            { stdin: "313233343536373839\n", expected: "f4\n" },
+            { stdin: "00\n", expected: "00\n" },
+          ],
+          hints: ["`crc = (crc & 0x80) ? (uint8_t)((crc << 1) ^ 0x07) : (uint8_t)(crc << 1);`", "The cast keeps the register 8 bits wide."],
+          solution:
+            '#include <stdio.h>\n#include <string.h>\n#include <stdint.h>\n\nint main(void) {\n    char hex[512];\n    if (scanf("%511s", hex) != 1) return 1;\n    uint8_t crc = 0;\n    for (size_t i = 0; i + 1 < strlen(hex); i += 2) {\n        unsigned byte = 0;\n        sscanf(hex + i, "%2x", &byte);\n        crc ^= (uint8_t)byte;\n        for (int bit = 0; bit < 8; bit++) {\n            crc = (crc & 0x80) ? (uint8_t)((crc << 1) ^ 0x07) : (uint8_t)(crc << 1);\n        }\n    }\n    printf("%02x\\n", crc);\n    return 0;\n}\n',
+        },
+        {
+          id: "c-parse-3",
+          title: "Count the differing bits",
+          difficulty: "core",
+          prompt:
+            "Read two hex strings of the same length and print how many bits differ between them. This is the measurement behind a fault-injection experiment: one flipped bit is one difference.",
+          io: "in: `0f f0` · out: `8`",
+          starter:
+            '#include <stdio.h>\n#include <string.h>\n#include <stdint.h>\n\nint main(void) {\n    char a[512], b[512];\n    if (scanf("%511s %511s", a, b) != 2) return 1;\n    /* compare byte by byte, counting set bits in the xor */\n    return 0;\n}\n',
+          tests: [
+            { stdin: "00 00\n", expected: "0\n" },
+            { stdin: "00 ff\n", expected: "8\n" },
+            { stdin: "0f f0\n", expected: "8\n" },
+          ],
+          hints: ["XOR the two bytes, then count the set bits of the result.", "`while (x) { x &= x - 1; count++; }`"],
+          solution:
+            '#include <stdio.h>\n#include <string.h>\n#include <stdint.h>\n\nint main(void) {\n    char a[512], b[512];\n    if (scanf("%511s %511s", a, b) != 2) return 1;\n    size_t n = strlen(a) / 2;\n    unsigned total = 0;\n    for (size_t i = 0; i < n; i++) {\n        unsigned xa = 0, xb = 0;\n        sscanf(a + 2 * i, "%2x", &xa);\n        sscanf(b + 2 * i, "%2x", &xb);\n        uint8_t diff = (uint8_t)(xa ^ xb);\n        while (diff) {\n            diff &= (uint8_t)(diff - 1);\n            total++;\n        }\n    }\n    printf("%u\\n", total);\n    return 0;\n}\n',
+        },
+      ],
+    },
+  ],
+};

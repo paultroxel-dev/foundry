@@ -1,0 +1,450 @@
+// Graded checkpoints: short question sets per course plus one bench exam.
+// Every question has one defensible answer and an explanation, because the
+// explanation is the part that teaches.
+
+const Q = (q, options, answer, why) => ({ q, options, answer, why });
+
+export const CHECKPOINTS = [
+  {
+    id: "signals",
+    courseId: "signals",
+    title: "Signals, Sampling & ODEs",
+    pass: 0.7,
+    questions: [
+      Q(
+        "A 10 kΩ resistor charges a 100 nF capacitor. What is the time constant?",
+        ["100 µs", "1 ms", "10 ms", "100 ms"],
+        1,
+        "τ = RC = 10 000 × 100e-9 = 1 ms. One τ is 63 % of the way there, five is settled."
+      ),
+      Q(
+        "A firmware loop steps an RC filter with forward Euler. It starts oscillating even though the circuit is fine. What is the cause?",
+        [
+          "The capacitor is the wrong value",
+          "The step size exceeds twice the time constant",
+          "The ADC is saturating",
+          "Float precision is too low"
+        ],
+        1,
+        "Forward Euler is conditionally stable: with dt/tau above 2 the update overshoots and diverges. The exponential form cannot blow up."
+      ),
+      Q(
+        "You correlate 1000 power traces against a leakage guess. Roughly where does pure noise sit?",
+        ["0.001", "0.03", "0.3", "0.6"],
+        1,
+        "The noise floor is about 1/sqrt(N) = 1/31.6 ≈ 0.03. A real peak has to rise above that, not above zero."
+      ),
+    ],
+  },
+  {
+    id: "circuits",
+    courseId: "circuits",
+    title: "Circuit Analysis for Attackers",
+    pass: 0.7,
+    questions: [
+      Q(
+        "A 10x passive probe has 15 pF at the tip. Roughly what impedance does that capacitance present at 100 MHz?",
+        ["10 MΩ", "10 kΩ", "106 Ω", "1 Ω"],
+        2,
+        "Xc = 1/(2πfC) ≈ 106 Ω at 100 MHz. The 10 MΩ only holds at DC, which is why fast measurements need low-capacitance probes."
+      ),
+      Q(
+        "You measure a 1 MΩ node with a 10 MΩ probe. Roughly how much error does loading introduce?",
+        ["0.1 %", "1 %", "9 %", "50 %"],
+        2,
+        "The probe sits in parallel: 10/11 of the open-circuit voltage, so about 9 % low. The 100x rule is what keeps this small."
+      ),
+      Q(
+        "A scope has a 100 MHz bandwidth. What rise time does it impose on the measurement?",
+        ["0.35 ns", "3.5 ns", "35 ns", "350 ns"],
+        1,
+        "tr ≈ 0.35/BW = 3.5 ns. Combine it with the signal's own rise time by root-sum-square, not by addition."
+      ),
+    ],
+  },
+  {
+    id: "cfw",
+    courseId: "cfw",
+    title: "C for Firmware",
+    pass: 0.7,
+    questions: [
+      Q(
+        "A large global array initialised to zero costs image space how?",
+        ["Full size in flash and RAM", "RAM only, no flash cost", "Flash only", "Neither"],
+        1,
+        "It lives in .bss: startup code clears it, so the image carries a size, not the bytes. Initialise it to non-zero and it moves to .data, which costs twice."
+      ),
+      Q(
+        "Inside `void f(char buf[64])`, what is `sizeof(buf)`?",
+        ["64", "The size of a pointer", "1", "Undefined"],
+        1,
+        "The parameter decays to a pointer, so sizeof gives 4 or 8. That is why length travels beside the pointer."
+      ),
+      Q(
+        "Signed integer overflow in C is:",
+        [
+          "Defined to wrap",
+          "Undefined behaviour, so the optimiser may assume it cannot happen",
+          "A compile error",
+          "Defined to saturate"
+        ],
+        1,
+        "Only unsigned wraps by definition. Signed overflow lets the compiler delete the check you wrote against it, which is why length checks belong before the arithmetic."
+      ),
+    ],
+  },
+  {
+    id: "logic",
+    courseId: "logic",
+    title: "Digital Logic",
+    pass: 0.7,
+    questions: [
+      Q(
+        "Two adjacent 1s in a Karnaugh map combine to remove:",
+        ["One variable", "Two variables", "Nothing", "The whole term"],
+        0,
+        "A pair differs in exactly one variable, so that variable drops out. Quads drop two, octets three."
+      ),
+      Q(
+        "A single-flop synchroniser is unreliable because:",
+        [
+          "It is too slow",
+          "The first flop can go metastable and the second samples an unsettled value",
+          "It needs a clock",
+          "It inverts the signal"
+        ],
+        1,
+        "Metastability resolves exponentially, so MTBF rises exponentially with settling time: more stages, far fewer failures."
+      ),
+      Q(
+        "A static-1 hazard in a two-level implementation is removed by:",
+        [
+          "Adding a redundant consensus term",
+          "Slowing the clock",
+          "Adding a capacitor",
+          "Removing the inverter"
+        ],
+        0,
+        "The hazard exists because two product terms hand over with a gap. The consensus term covers the transition and costs one gate."
+      ),
+    ],
+  },
+  {
+    id: "surface",
+    courseId: "surface",
+    title: "The Hardware Attack Surface",
+    pass: 0.7,
+    questions: [
+      Q(
+        "A JTAG TAP returns a 32-bit IDCODE. The least significant bit is:",
+        ["Always 0", "Always 1", "The parity bit", "The chain length"],
+        1,
+        "The low bit is fixed at 1 in the IEEE 1149.1 IDCODE, which is how you tell a real device from an all-ones scan chain."
+      ),
+      Q(
+        "Before desoldering a SPI flash, the cheapest identification is:",
+        [
+          "Reading the JEDEC ID and SFDP tables with a clip",
+          "Chip-off and a socket reader",
+          "Decapping",
+          "Guessing from the silkscreen"
+        ],
+        0,
+        "The JEDEC ID names manufacturer and device; SFDP describes geometry. Both are non-destructive and take seconds."
+      ),
+      Q(
+        "Read protection on internal flash is best described as:",
+        [
+          "Encryption of the array",
+          "A lock on the debug port, not on the array",
+          "A physical fuse that destroys the die",
+          "A signature over the image"
+        ],
+        1,
+        "On most parts it blocks the debug interface while leaving the array readable to code that runs on the device. That is why the failure modes are so well documented."
+      ),
+    ],
+  },
+  {
+    id: "firmware",
+    courseId: "firmware",
+    title: "Firmware Analysis",
+    pass: 0.7,
+    questions: [
+      Q(
+        "A region of an image has entropy near 8 bits per byte. That usually means:",
+        [
+          "Plain code",
+          "Compressed or encrypted data",
+          "Zero padding",
+          "An ASCII table"
+        ],
+        1,
+        "Uniform byte distribution is what compression and encryption both produce. Low entropy means structure you can read."
+      ),
+      Q(
+        "Carving recovers files by:",
+        [
+          "Following filesystem metadata",
+          "Searching for known headers and reconstructing to a terminator or length",
+          "Decompiling",
+          "Brute-forcing a password"
+        ],
+        1,
+        "Carving ignores the filesystem and trusts the data's own signatures, which is why it works on damaged or unknown images."
+      ),
+      Q(
+        "You have an ARM image and no symbols. The fastest way to find the entry point is:",
+        [
+          "The reset vector at the start of flash",
+          "The largest string in the image",
+          "The CRC at the end",
+          "The debug section"
+        ],
+        0,
+        "The vector table holds the initial stack pointer and reset handler. Everything else follows from there."
+      ),
+    ],
+  },
+  {
+    id: "sidechannel",
+    courseId: "sidechannel",
+    title: "Side-Channel Analysis",
+    pass: 0.7,
+    questions: [
+      Q(
+        "What is the Hamming weight of 0x0F?",
+        ["2", "4", "6", "8"],
+        1,
+        "Four bits set. Weight is a count, distance is a count of changed bits between two values."
+      ),
+      Q(
+        "Your true leakage correlation is 0.02. Roughly how many traces until the noise floor sits at that level?",
+        ["100", "600", "2500", "40 000"],
+        2,
+        "N ≈ 1/ρ² = 1/0.0004 = 2500. The floor is 1/sqrt(N), so halving it costs four times the traces."
+      ),
+      Q(
+        "A template attack beats CPA mainly because:",
+        [
+          "It uses a longer key",
+          "It uses the whole leakage shape, not one number per trace",
+          "It needs no trigger",
+          "It avoids the S-box"
+        ],
+        1,
+        "Templates model the distribution of samples, so one to ten traces can be enough, provided you could profile an identical device."
+      ),
+    ],
+  },
+  {
+    id: "faults",
+    courseId: "faults",
+    title: "Fault Injection",
+    pass: 0.7,
+    questions: [
+      Q(
+        "A voltage glitch causes a fault because:",
+        [
+          "It erases flash",
+          "It removes the charge needed to hold a node through the next gate",
+          "It changes the clock source",
+          "It resets the debug port"
+        ],
+        1,
+        "The supply collapses for tens of nanoseconds, so internal nodes lose margin and the race between charge and timing decides the outcome."
+      ),
+      Q(
+        "The most useful single fault primitive in practice is:",
+        [
+          "Random corruption of RAM",
+          "A skip of one specific comparison",
+          "A full reset",
+          "A clock stop"
+        ],
+        1,
+        "Aimed faults are useful; random ones crash the target. The skill is landing one instruction, not causing one."
+      ),
+      Q(
+        "A glitch window that succeeds 60 % of the time is:",
+        [
+          "Good enough for an exploit",
+          "Unstable: characterise the edges and centre again",
+          "A sign of a broken target",
+          "Proof of a countermeasure"
+        ],
+        1,
+        "Exploits need reliability. Repeat at the centre, map both edges, and treat instability as a measurement problem first."
+      ),
+    ],
+  },
+  {
+    id: "ctfcraft",
+    courseId: "ctfcraft",
+    title: "CTF Craft",
+    pass: 0.7,
+    questions: [
+      Q(
+        "Which tell most reliably identifies Base64?",
+        [
+          "It contains only 0-9",
+          "Mixed case plus + and /, length a multiple of four",
+          "It starts with a magic byte",
+          "It is always 32 bytes"
+        ],
+        1,
+        "The alphabet and the padding are the signature. Decode, and if the output is still printable, decode again."
+      ),
+      Q(
+        "ECB mode leaks which property?",
+        [
+          "The key length",
+          "Equality of plaintext blocks",
+          "The IV",
+          "The nonce"
+        ],
+        1,
+        "Identical plaintext blocks encrypt identically, so structure survives. That is why ECB is a teaching example, not a mode."
+      ),
+      Q(
+        "The first move on any new challenge artefact is:",
+        [
+          "Open a decompiler",
+          "Hash and identify it, then read strings",
+          "Run it",
+          "Search for the flag format"
+        ],
+        1,
+        "Identity first: hash for reproducibility, file type, strings with lengths. A large share of challenges end there."
+      ),
+    ],
+  },
+  {
+    id: "bench-exam",
+    courseId: null,
+    title: "Bench exam",
+    pass: 0.8,
+    blurb:
+      "Twelve questions drawn across every course. Passing needs 80 %, which is roughly what a working bench engineer would score cold.",
+    questions: [
+      Q(
+        "A scope probe with a long ground clip rings at 130 MHz on a clean edge. The ring is:",
+        [
+          "A property of the target circuit",
+          "The probe's lead inductance resonating with its tip capacitance",
+          "Power supply noise",
+          "Aliasing"
+        ],
+        1,
+        "10 nH per centimetre of lead with 15 pF puts the resonance near 130 MHz. Use the ground spring."
+      ),
+      Q(
+        "A struct with uint8_t then uint32_t on a 32-bit target occupies:",
+        ["5 bytes", "6 bytes", "8 bytes", "12 bytes"],
+        2,
+        "Three bytes of padding align the 32-bit member. Reorder largest first to get 5."
+      ),
+      Q(
+        "The noise floor of a correlation attack falls as:",
+        ["1/N", "1/sqrt(N)", "sqrt(N)", "log N"],
+        1,
+        "Standard deviation of the estimate falls as 1/sqrt(N), so separation improves linearly with traces."
+      ),
+      Q(
+        "SPI flash read protection that blocks the debug port but leaves the array readable to on-chip code is:",
+        [
+          "Encryption",
+          "A lock, not encryption",
+          "A signature",
+          "A secure element"
+        ],
+        1,
+        "It raises cost rather than removing the attack, which is why key storage matters more than the lock bit."
+      ),
+      Q(
+        "A 1 MB image where bytes 0x40000 to 0x80000 read as uniformly random most likely contains:",
+        [
+          "A string table",
+          "A compressed or encrypted section",
+          "Uninitialised flash",
+          "A vector table"
+        ],
+        1,
+        "High entropy means compression or encryption. Locate the boundary and look at what precedes it for a header."
+      ),
+      Q(
+        "A UART capture shows clean framing at 115200 but garbage bytes. The most likely cause is:",
+        [
+          "Wrong baud rate",
+          "Inverted logic level",
+          "Wrong parity or stop bits",
+          "Too little capacitance"
+        ],
+        2,
+        "Framing survives but data does not: check parity, stop bits, and word order before doubting the rate."
+      ),
+      Q(
+        "Forward Euler is stable only while:",
+        ["dt < tau", "dt/tau < 2", "dt > 2*tau", "tau is constant"],
+        1,
+        "Beyond dt/tau = 2 the update overshoots and oscillates. The exponential form is unconditionally stable."
+      ),
+      Q(
+        "An instruction skip that lands in the wrong place most often produces:",
+        ["A shell", "A crash", "A key leak", "A silent success"],
+        1,
+        "Aimed faults are the whole game. That is why characterisation comes before exploitation."
+      ),
+      Q(
+        "Masking protects against side-channel attack by:",
+        [
+          "Randomising timing",
+          "Splitting every intermediate into individually random shares",
+          "Lowering the clock",
+          "Encrypting the bus"
+        ],
+        1,
+        "No single wire carries the secret, so single-value leakage models find nothing. Hiding, by contrast, attacks the signal-to-noise ratio."
+      ),
+      Q(
+        "The IEEE 1149.1 IDCODE tells you:",
+        [
+          "The flash size",
+          "Manufacturer, part number, and that the chain is wired",
+          "The boot mode",
+          "The clock rate"
+        ],
+        1,
+        "Low bit fixed at 1, manufacturer in bits 1-11, part number above. All ones means wiring, not protection."
+      ),
+      Q(
+        "Signed overflow is dangerous because:",
+        [
+          "It is slow",
+          "The compiler may assume it never happens and delete a check",
+          "It traps at runtime",
+          "It changes endianness"
+        ],
+        1,
+        "Undefined behaviour lets the optimiser reason from the assumption. Check before the arithmetic, not after."
+      ),
+      Q(
+        "A file carved from an unknown image is validated by:",
+        [
+          "Its filesystem entry",
+          "Its own header, length field, and internal consistency",
+          "The filename",
+          "The CRC of the whole image"
+        ],
+        1,
+        "Carving trusts the data, so validation has to come from the data: magic, declared length, and whether the tail makes sense."
+      ),
+    ],
+  },
+];
+
+export function getCheckpoint(id) {
+  return CHECKPOINTS.find((c) => c.id === id) || null;
+}
+
+export const CHECKPOINT_COUNT = CHECKPOINTS.length;
