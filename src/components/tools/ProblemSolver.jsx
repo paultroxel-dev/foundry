@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Camera, Loader2, ScanLine, X } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { toDataURI } from "@/lib/imageDataURI";
 import { useAuth } from "@/lib/AuthContext";
 import { solveCircuitProblem } from "@/lib/server-fns";
 import SolutionSteps from "@/components/tools/SolutionSteps";
@@ -73,7 +73,9 @@ export default function ProblemSolver() {
     setError(null);
     setResult(null);
     try {
-      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      // Local-owner mode: no upload service. The full-resolution bytes ride the
+      // server-fn payload as a data URI; the vision model reads the small print.
+      const file_uri = await toDataURI(file);
       const answer = await Promise.race([
         solve({ data: { file_uri, note: note.trim() || undefined, method } }),
         new Promise((_, reject) =>

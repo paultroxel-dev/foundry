@@ -112,7 +112,8 @@ export const solveCircuitProblem = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(
     z.object({
-      file_uri: z.string().min(8).max(600),
+      // full-resolution photo as a data URI (base64 ≈ 4/3 × bytes); 6M chars ≈ 4.5 MB
+      file_uri: z.string().min(8).max(6_000_000),
       note: z.string().max(400).optional(),
       method: z.enum(["any", "nodal", "mesh", "thevenin", "superposition"]).optional(),
     })
