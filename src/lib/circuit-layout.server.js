@@ -15,7 +15,7 @@ export const parseCircuitResponse = (raw) => typeof raw === "string" ? JSON.pars
 export async function locateCircuit(file_uri, method) {
   const { invokeLLM } = await import("@/lib/llm.server");
   const raw = await invokeLLM({
-    model: "gemini_3_1_pro",
+    model: "gemini-3-1-pro-preview", // renamed in the Venice catalog; 404s otherwise
     file_urls: [file_uri],
     prompt: [
       "You are locating features on an image, NOT solving a circuit. Inspect the attached full photograph carefully.",
