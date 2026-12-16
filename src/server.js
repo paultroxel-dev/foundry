@@ -4,6 +4,7 @@
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
 import { recordRouteError } from "@/lib/error-capture.server";
 import { checkPinnedModels } from "@/lib/modelWatchdog";
+import { wrapWithSecurityHeaders } from "@/lib/security-headers.server";
 
 // Runs once the router has loaded the page.
 const handler = createStartHandler((ctx) => {
@@ -17,4 +18,5 @@ const handler = createStartHandler((ctx) => {
 // live catalog. Fail-open (logs on drift/outage, never blocks serving).
 void checkPinnedModels();
 
-export default { fetch: handler };
+// Security headers wrapped around the export (Pass 1 chunk 1).
+export default { fetch: wrapWithSecurityHeaders(handler) };
