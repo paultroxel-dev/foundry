@@ -14,20 +14,26 @@ export const authMiddleware = createMiddleware({ type: "function" })
 
 // Local-owner mode: the caller proves itself with the OWNER_TOKEN secret
 // (constant-time compare), not a platform session. No Base44 round trip.
-// env: OWNER_TOKEN in .dev.vars (dev) or a platform secret (prod). If unset,
-// the middleware allows every caller and warns once — dev-only convenience,
-// never deploy like that (the LLM endpoints spend Venice credits).
+// env: OWNER_TOKEN in .dev.vars (dev) or a platform secret (prod).
+// Pass 1 chunk 2: fail-CLOSED. If OWNER_TOKEN is unset, every gated call is
+// rejected with 401. The old dev convenience (allow-all on missing token) is
+// now opt-in via ALLOW_MISSING_OWNER_TOKEN=1 in .dev.vars — so a prod deploy
+// that forgot the secret locks its doors instead of quietly opening them.
 const OWNER_USER = { id: "owner", name: "Paul" };
 
 let warnedNoOwnerToken = false;
 const ownerFromRequest = (request) => {
   const expected = process.env.OWNER_TOKEN;
   if (!expected) {
-    if (!warnedNoOwnerToken) {
-      warnedNoOwnerToken = true;
-      console.warn("[auth] OWNER_TOKEN unset: allowing all callers (dev-only)");
+    if (process.env.ALLOW_MISSING_OWNER_TOKEN === "1") {
+      if (!warnedNoOwnerToken) {
+        warnedNoOwnerToken = true;
+        console.warn("[auth] OWNER_TOKEN unset + ALLOW_MISSING_OWNER_TOKEN=1: allowing all callers (dev-only, never deploy like this)");
+      }
+      return OWNER_USER;
     }
-    return OWNER_USER;
+    console.error("[auth] OWNER_TOKEN unset and not opted-in: rejecting (fail-closed). Set OWNER_TOKEN as a Worker secret.");
+    return null;
   }
   const header = request.headers.get("authorization") || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
