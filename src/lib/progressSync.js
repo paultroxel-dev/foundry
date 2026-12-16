@@ -1,15 +1,22 @@
 import { base44 } from "@/api/base44Client";
 import { getSnapshot, mergeProgress, replaceAll, subscribe } from "@/lib/progress";
 
+// Offline / self-hosted mode: when the app runs without a Base44 backend
+// (VITE_BASE44_APP_BASE_URL unset), progress simply stays in localStorage.
+// The sync layer becomes a no-op instead of failing requests forever.
+const SYNC_ENABLED = Boolean(import.meta.env.VITE_BASE44_APP_BASE_URL);
+
 let recordId = null;
 let timer = null;
 
 async function findMine(userId) {
+  if (!SYNC_ENABLED) return null;
   const records = (await base44.entities.Progress.list()) || [];
   return records.find((r) => r.created_by_id === userId) || null;
 }
 
 async function push(userId) {
+  if (!SYNC_ENABLED) return;
   const payload = getSnapshot();
   const synced_at = new Date().toISOString();
   if (recordId) {
@@ -27,6 +34,7 @@ async function push(userId) {
  * offline; nothing here blocks the UI.
  */
 export function startSync(userId) {
+  if (!SYNC_ENABLED) return () => {};
   let stopped = false;
 
   (async () => {

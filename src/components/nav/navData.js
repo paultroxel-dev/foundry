@@ -49,8 +49,10 @@ export const NAV_GROUPS = [
         ],
       },
       {
-        label: "Courses",
+        label: "Supplemental learning",
         items: [
+          {
+            to: "/judge", label: "Programming", hint: "Type it whole, get graded", icon: Terminal },
           {
             to: "/foundations",
             label: "Foundations",
@@ -112,7 +114,6 @@ export const NAV_GROUPS = [
           },
           { to: "/projects", label: "Projects", hint: "The build ladder, in order", icon: Hammer },
           { to: "/builds", label: "Bench builds", hint: "Step by step, at your bench", icon: Wrench },
-          { to: "/judge", label: "Online judge", hint: "C, C++, Python, asm", icon: Terminal },
           {
             to: "/tools",
             label: "Electronics tools",
