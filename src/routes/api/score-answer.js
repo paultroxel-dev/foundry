@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { requireUserRoute } from "@/lib/auth-middleware";
-import { rateLimitRoute } from "@/lib/rate-limit.server";
+import { rateLimitRoute } from "@/lib/rate-limit.middleware";
 const LIMITS = { capacity: 10, refillPerHour: 30 };
 import { markAnswer } from "@/lib/score-answer.server";
 

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
-import { rateLimit } from "@/lib/rate-limit.server";
+import { rateLimit } from "@/lib/rate-limit.middleware";
 
 /**
  * Marks a short explanation written by the visitor and returns the gap that is

@@ -1,4 +1,8 @@
 // Pass 1 chunk 4: in-memory token-bucket rate limiter for expensive endpoints.
+// Naming follows auth-middleware.js (no .server suffix): this module is imported
+// by shared server-fn files evaluated in the client environment, so a .server
+// name triggers TanStack's import-protection at build. Only the .server()
+// middleware hooks execute server-side; the client never runs the bucket logic.
 // Scope: per-isolate Map keyed by caller identity. Cloudflare runs many
 // isolates, so this is a soft floor, not a hard wall — a determined attacker
 // distributes across isolates and gets N× the limit. It kills the casual

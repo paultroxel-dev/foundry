@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { requireUserRoute } from "@/lib/auth-middleware";
-import { rateLimitRoute } from "@/lib/rate-limit.server";
+import { rateLimitRoute } from "@/lib/rate-limit.middleware";
 const LIMITS = { capacity: 15, refillPerHour: 60 };
 
 // The unlock page's round-trip check: same owner-token verification as every
