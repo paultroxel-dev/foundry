@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { requireUserRoute } from "@/lib/auth-middleware";
+import { rateLimitRoute } from "@/lib/rate-limit.server";
+const LIMITS = { capacity: 4, refillPerHour: 8 };
 import { gradeResume } from "@/lib/resume-grader.server";
 
 const text = (value, min, max) =>
@@ -20,7 +22,7 @@ function readInput(body) {
 // spends model credits.
 export const Route = createFileRoute("/api/grade-resume")({
   server: {
-    middleware: [requireUserRoute],
+    middleware: [requireUserRoute, rateLimitRoute(LIMITS)],
     handlers: {
       POST: async ({ request, context }) => {
         const body = await request.json().catch(() => null);

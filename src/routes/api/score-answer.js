@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { requireUserRoute } from "@/lib/auth-middleware";
+import { rateLimitRoute } from "@/lib/rate-limit.server";
+const LIMITS = { capacity: 10, refillPerHour: 30 };
 import { markAnswer } from "@/lib/score-answer.server";
 
 // Bounded by hand rather than by a schema library: this route only ever takes
@@ -26,7 +28,7 @@ function readInput(body) {
 // Marks one mock-interview answer. Signed-in callers only: it spends model credits.
 export const Route = createFileRoute("/api/score-answer")({
   server: {
-    middleware: [requireUserRoute],
+    middleware: [requireUserRoute, rateLimitRoute(LIMITS)],
     handlers: {
       POST: async ({ request, context }) => {
         const body = await request.json().catch(() => null);

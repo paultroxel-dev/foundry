@@ -1,13 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
+import { rateLimit } from "@/lib/rate-limit.server";
 
 /**
  * Marks a short explanation written by the visitor and returns the gap that is
  * worth fixing. Signed-in only: it spends model credits.
  */
 export const explainBack = createServerFn({ method: "POST" })
-  .middleware([requireUser])
+  .middleware([requireUser, rateLimit({ capacity: 10, refillPerHour: 30 })])
   .validator(
     z.object({
       concept: z.string().min(2).max(120),
@@ -83,7 +84,7 @@ export const getNewsfeed = createServerFn({ method: "GET" }).handler(async () =>
  * Signed-in only: it sends code to an execution service.
  */
 export const runCode = createServerFn({ method: "POST" })
-  .middleware([requireUser])
+  .middleware([requireUser, rateLimit({ capacity: 8, refillPerHour: 15 })])
   .validator(
     z.object({
       language: z.enum(["python", "c", "cpp", "asm"]),
@@ -109,7 +110,7 @@ export const runCode = createServerFn({ method: "POST" })
  * then shows the working line by line. Signed-in only: it spends model credits.
  */
 export const solveCircuitProblem = createServerFn({ method: "POST" })
-  .middleware([requireUser])
+  .middleware([requireUser, rateLimit({ capacity: 3, refillPerHour: 6 })])
   .validator(
     z.object({
       // full-resolution photo as a data URI (base64 ≈ 4/3 × bytes); 6M chars ≈ 4.5 MB
