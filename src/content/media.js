@@ -87,7 +87,7 @@ const V = (channel, title, url) => ({ channel, title, url });
 export const EDU_VIDEO = {
   benEater: V(
     "Ben Eater",
-    "Building an 8-bit breadboard computer",
+    "8-bit computer update — the series introduction",
     "https://www.youtube.com/watch?v=HyznrdDSSGM&list=PLowKtXNTBypGqImE405J2565dvjafglHU"
   ),
   cpu: V("In One Lesson", "How a CPU Works", "https://www.youtube.com/watch?v=cNN_tTXABUA"),
@@ -127,9 +127,7 @@ export const EDU_VIDEO = {
     "Modern Embedded Systems Programming, lesson 1",
     "https://www.youtube.com/watch?v=hnj-7XwTYRI&list=PLPW8O6W-1chwyTzI3BHwBLbGQoPFxPAPM"
   ),
-  bareMetal: V(
-    "YouTube",
-    "STM32 bare metal development, series 0",
+  bareMetal: V("Low Byte Productions", "STM32 bare metal development, series 0",
     "https://www.youtube.com/watch?v=uQQsDWLRDuI&list=PLVfOnriB1RjU524hNBqlumqmajQyfqNuf"
   ),
   liveoverflow: V(
@@ -142,19 +140,13 @@ export const EDU_VIDEO = {
     "Intro to hardware hacking",
     "https://www.youtube.com/watch?v=HuCbr2588-w"
   ),
-  rpiGlitch: V(
-    "NewAE Technology",
-    "Voltage glitching a Raspberry Pi 3 B+ with ChipWhisperer-Lite",
+  rpiGlitch: V("Colin O'Flynn (NewAE)", "Voltage glitching a Raspberry Pi 3 B+ with ChipWhisperer-Lite",
     "https://www.youtube.com/watch?v=dVkCNiM0PL8"
   ),
-  cwOverview: V(
-    "NewAE Technology",
-    "ChipWhisperer: a two-minute overview",
+  cwOverview: V("Colin O'Flynn (NewAE)", "ChipWhisperer: a two-minute overview",
     "https://www.youtube.com/watch?v=Ya7UsmJTpd8"
   ),
-  breakingAes: V(
-    "YouTube",
-    "Breaking AES with ChipWhisperer",
+  breakingAes: V("LiveOverflow", "Breaking AES with ChipWhisperer",
     "https://www.youtube.com/watch?v=FktI4qSjzaE"
   ),
   picoGlitcher: V(
