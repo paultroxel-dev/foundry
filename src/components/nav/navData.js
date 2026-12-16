@@ -1,5 +1,6 @@
 import {
   BookMarked,
+  Code2,
   BookOpen,
   Camera,
   CircuitBoard,
@@ -29,7 +30,8 @@ import {
   Wrench,
 } from "lucide-react";
 
-// Three groups, three columns, no column longer than five rows. The menu is a
+// Five groups, three columns max, no column longer than five rows. Programming
+// gets its own group: six language courses plus the judge gym for free practice. The menu is a
 // way in, not an index: lists that are really filters (foundation subjects,
 // course tracks, lab disciplines) live on the page that owns them, where the
 // reader can see the results beside the filter.
@@ -51,8 +53,6 @@ export const NAV_GROUPS = [
       {
         label: "Supplemental learning",
         items: [
-          {
-            to: "/judge", label: "Programming", hint: "Type it whole, get graded", icon: Terminal },
           {
             to: "/foundations",
             label: "Foundations",
@@ -121,11 +121,27 @@ export const NAV_GROUPS = [
             icon: CircuitBoard,
           },
           { to: "/ctf", label: "CTF arena", hint: "Puzzles and walkthroughs", icon: Flag },
-          { to: "/playground", label: "Playground", hint: "Ten more ways in", icon: Sparkles },
+        ],
+      },
+      {
+        label: "Write & grade",
+        items: [
+          {
+            to: "/judge",
+            label: "Programming gym",
+            hint: "Type it whole, get graded",
+            icon: Terminal,
+          },
+          {
+            to: "/playground",
+            label: "Playground",
+            hint: "Ten more ways in",
+            icon: Sparkles,
+          },
           {
             to: "/worksheets",
             label: "Lab worksheets",
-            hint: "Your write-ups, in order",
+            hint: "Code a lab, write it up",
             icon: ClipboardList,
           },
         ],
@@ -143,6 +159,49 @@ export const NAV_GROUPS = [
           { to: "/games", label: "Games", hint: "Scored simulations", icon: Gamepad2 },
           { to: "/flashcards", label: "Flashcards", hint: "Recall on a schedule", icon: Sparkles },
           { to: "/problem-sets", label: "Problem sets", hint: "Chapter problems, worked", icon: ListChecks },
+        ],
+      },
+    ],
+  },
+  {
+    id: "programming",
+    label: "Programming",
+    icon: Code2,
+    footer: { to: "/judge", label: "Programming gym" },
+    columns: [
+      {
+        label: "Languages",
+        items: [
+          {
+            to: "/courses/$courseId",
+            params: { courseId: "linuxcli" },
+            label: "Linux CLI",
+            hint: "The shell every tool assumes",
+            icon: Terminal,
+          },
+          { to: "/learn", label: "C on the metal", hint: "Fixed widths, pointers — pour queued", icon: Code2 },
+          { to: "/learn", label: "Python", hint: "Automation and lab glue — pour queued", icon: Code2 },
+          { to: "/learn", label: "C++", hint: "Modern toolchains, RAII — pour queued", icon: Code2 },
+          { to: "/learn", label: "Assembly", hint: "Read what the CPU reads — pour queued", icon: Code2 },
+        ],
+      },
+      {
+        label: "More languages",
+        items: [
+          { to: "/learn", label: "Rust", hint: "Memory safety, on purpose — pour queued", icon: Code2 },
+          {
+            to: "/judge",
+            label: "Programming gym",
+            hint: "Free practice, all languages",
+            icon: Terminal,
+          },
+          {
+            to: "/courses/$courseId",
+            params: { courseId: "software" },
+            label: "Engineering software",
+            hint: "CAD, MATLAB, Ghidra, SPICE",
+            icon: Terminal,
+          },
         ],
       },
     ],
@@ -204,7 +263,6 @@ export const NAV_GROUPS = [
           },
           { to: "/mock-interview", label: "Mock interview", hint: "Scored, with a rubric", icon: Mic },
           { to: "/resume-grader", label: "Resume grader", hint: "Screened against the level", icon: FileSearch },
-          { to: "/projects", label: "Projects", hint: "The build ladder", icon: FlaskConical },
         ],
       },
       {
