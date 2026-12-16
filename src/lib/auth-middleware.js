@@ -28,21 +28,39 @@ export const base44RequestMiddleware = createMiddleware({ type: "request" }).ser
   withGetBase44(next, request),
 );
 
-// Only an auth rejection means "not signed in"; outages and rate limits propagate as themselves.
-const currentUser = (context) =>
-  context
-    .getBase44()
-    .auth.me()
-    .catch((error) => {
-      if (error?.status === 401 || error?.status === 403) return null;
-      throw error;
-    });
+// Local-owner mode: the caller proves itself with the OWNER_TOKEN secret
+// (constant-time compare), not a platform session. No Base44 round trip.
+// env: OWNER_TOKEN in .dev.vars (dev) or a platform secret (prod). If unset,
+// the middleware allows every caller and warns once — dev-only convenience,
+// never deploy like that (the LLM endpoints spend Venice credits).
+const OWNER_USER = { id: "owner", name: "Paul" };
+
+let warnedNoOwnerToken = false;
+const ownerFromRequest = (request) => {
+  const expected = process.env.OWNER_TOKEN;
+  if (!expected) {
+    if (!warnedNoOwnerToken) {
+      warnedNoOwnerToken = true;
+      console.warn("[auth] OWNER_TOKEN unset: allowing all callers (dev-only)");
+    }
+    return OWNER_USER;
+  }
+  const header = request.headers.get("authorization") || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+  // Constant-time compare over the shorter length guards the prefix; the
+  // length difference itself leaks nothing usable (fixed-width hex token).
+  let diff = token.length ^ expected.length;
+  for (let i = 0; i < Math.max(token.length, expected.length); i++) {
+    diff |= (token.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0);
+  }
+  return diff === 0 ? OWNER_USER : null;
+};
 
 // Neither middleware authenticates anyone. Add this to a server function that
 // needs a signed-in caller; it rejects anonymous callers and sets `context.user`:
 //   createServerFn().middleware([requireUser]).handler(({ context }) => context.user.id)
-export const requireUser = createMiddleware({ type: "function" }).server(async ({ next, context }) => {
-  const user = await currentUser(context);
+export const requireUser = createMiddleware({ type: "function" }).server(async ({ next, request }) => {
+  const user = ownerFromRequest(request);
   if (!user) {
     setResponseStatus(401);
     throw Object.assign(new Error("Unauthorized"), { status: 401, code: "UNAUTHORIZED" });
@@ -53,8 +71,8 @@ export const requireUser = createMiddleware({ type: "function" }).server(async (
 // The same for a server route: `server: { middleware: [requireUserRoute], handlers }` answers
 // anonymous callers with 401 and sets `context.user`. Only on src/routes/api/* files: a route's
 // middleware also runs for every route under it, and page navigations carry no token.
-export const requireUserRoute = createMiddleware({ type: "request" }).server(async ({ next, context }) => {
-  const user = await currentUser(context);
+export const requireUserRoute = createMiddleware({ type: "request" }).server(async ({ next, request }) => {
+  const user = ownerFromRequest(request);
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
   return next({ context: { user } });
 });
