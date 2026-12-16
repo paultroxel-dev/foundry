@@ -48,8 +48,9 @@ const lines = (value) =>
       : [];
 
 /** Marks one answer and returns a shape the scorecard can always render. */
-export async function markAnswer(data, getBase44) {
-  const raw = await getBase44().asServiceRole.integrations.Core.InvokeLLM({
+export async function markAnswer(data) {
+  const { invokeLLM } = await import("@/lib/llm.server");
+  const raw = await invokeLLM({
     prompt: buildPrompt(data),
     response_json_schema: ANSWER_SCHEMA,
   });

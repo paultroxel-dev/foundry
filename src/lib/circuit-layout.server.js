@@ -12,8 +12,9 @@ const cleanBox = (b, fallback) => {
 export const parseCircuitResponse = (raw) => typeof raw === "string" ? JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, "")) : raw;
 
 /** Locate the photograph once, separately from the mathematical reasoning. */
-export async function locateCircuit(core, file_uri, method) {
-  const raw = await core.InvokeLLM({
+export async function locateCircuit(file_uri, method) {
+  const { invokeLLM } = await import("@/lib/llm.server");
+  const raw = await invokeLLM({
     model: "gemini_3_1_pro",
     file_urls: [file_uri],
     prompt: [

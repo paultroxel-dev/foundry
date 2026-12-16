@@ -62,8 +62,9 @@ const rewrites = (value) =>
     : [];
 
 /** Grades one resume and returns a shape the panel can always render. */
-export async function gradeResume(data, getBase44) {
-  const raw = await getBase44().asServiceRole.integrations.Core.InvokeLLM({
+export async function gradeResume(data) {
+  const { invokeLLM } = await import("@/lib/llm.server");
+  const raw = await invokeLLM({
     prompt: buildPrompt(data),
     response_json_schema: RESUME_SCHEMA,
   });

@@ -12,7 +12,7 @@
 // file_urls? }, returns the parsed object (or raw string) the caller expects.
 
 const DEFAULT_BASE = "https://api.venice.ai/api/v1";
-const DEFAULT_MODEL = "ilima"; // balanced Venice tier; override via LLM_MODEL
+const DEFAULT_MODEL = "qwen-3-8-27b"; // vision-capable default (only default_vision model on the catalog); override via LLM_MODEL
 
 const clean = (raw) =>
   String(raw ?? "")

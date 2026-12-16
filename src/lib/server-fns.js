@@ -15,9 +15,8 @@ export const explainBack = createServerFn({ method: "POST" })
     })
   )
   .handler(async ({ data, context }) => {
-    const raw = await context
-      .getBase44()
-      .asServiceRole.integrations.Core.InvokeLLM({
+    const { invokeLLM } = await import("@/lib/llm.server");
+    const raw = await invokeLLM({
         prompt: [
           "You are a hardware-security instructor marking a short explanation written by an experienced engineer.",
           `Concept: ${data.concept}`,
@@ -120,5 +119,5 @@ export const solveCircuitProblem = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { solveCircuitPhoto } = await import("@/lib/circuit-solver.server");
-    return solveCircuitPhoto(context.getBase44().asServiceRole.integrations.Core, data);
+    return solveCircuitPhoto(data);
   });

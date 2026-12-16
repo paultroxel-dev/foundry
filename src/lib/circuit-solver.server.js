@@ -17,9 +17,10 @@ const stepSchema = {
 };
 
 /** Ground coordinates first. The solver can refer to these anchors but cannot move them. */
-export async function solveCircuitPhoto(core, data) {
-  const layout = await locateCircuit(core, data.file_uri, data.method);
-  const raw = await core.InvokeLLM({
+export async function solveCircuitPhoto(data) {
+  const layout = await locateCircuit(data.file_uri, data.method);
+  const { invokeLLM } = await import("@/lib/llm.server");
+  const raw = await invokeLLM({
     file_urls: [data.file_uri],
     prompt: [
       "You are a rigorous circuits instructor solving a photographed problem. Transcribe the actual circuit, then show every algebraic step with numbers substituted and SI units.",
