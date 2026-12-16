@@ -4,32 +4,32 @@
 
 const CATEGORY_IMAGE = {
   foundations:
-    "https://media.base44.com/images/public/6b20e5720d7addc818362508/0aceacdab23f3c2657103630b1327fb8_generated_image.png",
+    "/images/base44-mirror/6b20e5720d7addc818362508/0aceacdab23f3c2657103630b1327fb8_generated_image.png",
   logic:
-    "https://media.base44.com/images/public/6b20e5720d7addc818362508/9af58bd83d70561420473c18e5befcfc_generated_image.png",
+    "/images/base44-mirror/6b20e5720d7addc818362508/9af58bd83d70561420473c18e5befcfc_generated_image.png",
   circuits:
-    "https://media.base44.com/images/public/6b20e5720d7addc818362508/ce116c3919cdbb5ab2b4c9bd4cab16a4_generated_image.png",
+    "/images/base44-mirror/6b20e5720d7addc818362508/ce116c3919cdbb5ab2b4c9bd4cab16a4_generated_image.png",
   firmware:
-    "https://media.base44.com/images/public/6b20e5720d7addc818362508/9401f6419958f1d61ddaf812c61492e6_generated_image.png",
+    "/images/base44-mirror/6b20e5720d7addc818362508/9401f6419958f1d61ddaf812c61492e6_generated_image.png",
   hardware:
-    "https://media.base44.com/images/public/6b20e5720d7addc818362508/e5ec5442eb9ee62a3eb312c21508f53e_generated_image.png",
+    "/images/base44-mirror/6b20e5720d7addc818362508/e5ec5442eb9ee62a3eb312c21508f53e_generated_image.png",
   sidechannel:
-    "https://media.base44.com/images/public/6b20e5720d7addc818362508/0b3088620a2e1355b40414fb8e97a13a_generated_image.png",
+    "/images/base44-mirror/6b20e5720d7addc818362508/0b3088620a2e1355b40414fb8e97a13a_generated_image.png",
   crypto:
-    "https://media.base44.com/images/public/6b20e5720d7addc818362508/bcc712338b7f4636f31be9c61d6aa72c_generated_image.png",
+    "/images/base44-mirror/6b20e5720d7addc818362508/bcc712338b7f4636f31be9c61d6aa72c_generated_image.png",
 };
 
 const LAB_IMAGE = {
   "uart-race":
-    "https://media.base44.com/images/public/6b20e5720d7addc818362508/e08218150add7fc050aec7261b87e86e_generated_image.png",
+    "/images/base44-mirror/6b20e5720d7addc818362508/e08218150add7fc050aec7261b87e86e_generated_image.png",
   "jtag-discovery":
-    "https://media.base44.com/images/public/6b20e5720d7addc818362508/60601a70d4563a68dacb233dee0e1030_generated_image.png",
+    "/images/base44-mirror/6b20e5720d7addc818362508/60601a70d4563a68dacb233dee0e1030_generated_image.png",
   "heap-spray":
-    "https://media.base44.com/images/public/6b20e5720d7addc818362508/1b34dcd4e68169f0fe402ab6a507876e_generated_image.png",
+    "/images/base44-mirror/6b20e5720d7addc818362508/1b34dcd4e68169f0fe402ab6a507876e_generated_image.png",
   "wiring-canvas":
-    "https://media.base44.com/images/public/6b20e5720d7addc818362508/d7d4c75a3d01777440fad1c9b8aa0f1c_generated_image.png",
+    "/images/base44-mirror/6b20e5720d7addc818362508/d7d4c75a3d01777440fad1c9b8aa0f1c_generated_image.png",
   "scope-playground":
-    "https://media.base44.com/images/public/6b20e5720d7addc818362508/ce116c3919cdbb5ab2b4c9bd4cab16a4_generated_image.png",
+    "/images/base44-mirror/6b20e5720d7addc818362508/ce116c3919cdbb5ab2b4c9bd4cab16a4_generated_image.png",
 };
 
 // Bench photography: what the setup physically looks like, and what the
@@ -38,19 +38,19 @@ const LAB_IMAGE = {
 // which way the connector actually goes on.
 const SETUP_PHOTO = {
   solder: {
-    src: "https://media.base44.com/images/public/6b20e5720d7addc818362508/2e382be85d733c8cb3f3149cfc2645ae_generated_image.png",
+    src: "/images/base44-mirror/6b20e5720d7addc818362508/2e382be85d733c8cb3f3149cfc2645ae_generated_image.png",
     caption: "a single header pin, iron on the pad and the lead, solder fed in behind the tip",
   },
   clip: {
-    src: "https://media.base44.com/images/public/6b20e5720d7addc818362508/e4b686836a981d06998b2335d721733a_generated_image.png",
+    src: "/images/base44-mirror/6b20e5720d7addc818362508/e4b686836a981d06998b2335d721733a_generated_image.png",
     caption: "an SOIC-8 clip seated on the flash, pin 1 dot on the left, ribbon leaving the top",
   },
   header: {
-    src: "https://media.base44.com/images/public/6b20e5720d7addc818362508/94818c65f2f60376ecbaa2821f08ce82_generated_image.png",
+    src: "/images/base44-mirror/6b20e5720d7addc818362508/94818c65f2f60376ecbaa2821f08ce82_generated_image.png",
     caption: "one jumper seated at a time, pin by pin, never a whole row at once",
   },
   bench: {
-    src: "https://media.base44.com/images/public/6b20e5720d7addc818362508/c295d90e8877ece552ce632b4938c205_generated_image.png",
+    src: "/images/base44-mirror/6b20e5720d7addc818362508/c295d90e8877ece552ce632b4938c205_generated_image.png",
     caption: "the bench itself: target, capture board, scope probes and a meter",
   },
 };
@@ -80,7 +80,7 @@ export function labSetupPhotos(lab) {
 }
 
 export const BENCH_IMAGE =
-  "https://media.base44.com/images/public/6b20e5720d7addc818362508/a93729184e010d6bece0c60fe1445da6_generated_image.png";
+  "/images/base44-mirror/6b20e5720d7addc818362508/a93729184e010d6bece0c60fe1445da6_generated_image.png";
 
 const V = (channel, title, url) => ({ channel, title, url });
 

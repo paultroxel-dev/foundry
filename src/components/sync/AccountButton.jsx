@@ -15,7 +15,7 @@ export default function AccountButton() {
         className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[12px] text-white/55 transition-colors hover:border-mint/40 hover:text-foreground"
       >
         <UserRound className="h-3.5 w-3.5" />
-        Sign in to sync
+        Unlock Foundry
       </button>
     );
   }
@@ -28,7 +28,7 @@ export default function AccountButton() {
       <button
         onClick={() => logout()}
         className="rounded-full p-1.5 text-white/35 transition-colors hover:bg-white/[0.06] hover:text-foreground"
-        aria-label="Sign out"
+        aria-label="Lock"
       >
         <LogOut className="h-3.5 w-3.5" />
       </button>

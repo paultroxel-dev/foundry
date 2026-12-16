@@ -9,7 +9,7 @@
 export const LAB_PHOTOS = [
   {
     id: "header-solder",
-    src: "https://media.base44.com/images/public/6b20e5720d7addc818362508/28d710c053cf60096dd7f67cf8988b15_generated_image.png",
+    src: "/images/base44-mirror/6b20e5720d7addc818362508/28d710c053cf60096dd7f67cf8988b15_generated_image.png",
     title: "Soldering one header pin",
     shows:
       "The iron tip resting on the pad and the pin together, solder fed in from the side behind the tip, a thin wisp of flux smoke leaving the joint.",
@@ -19,7 +19,7 @@ export const LAB_PHOTOS = [
   },
   {
     id: "soic-clip",
-    src: "https://media.base44.com/images/public/6b20e5720d7addc818362508/7e72219a26ad647cff9e9dac88f969ee_generated_image.png",
+    src: "/images/base44-mirror/6b20e5720d7addc818362508/7e72219a26ad647cff9e9dac88f969ee_generated_image.png",
     title: "An SOIC-8 clip on a flash chip",
     shows:
       "The clip jaws biting all eight legs at once, pin 1 side toward the dot on the package, the ribbon leaving the clip upward so it does not lever the clip off.",
@@ -29,7 +29,7 @@ export const LAB_PHOTOS = [
   },
   {
     id: "uart-jumpers",
-    src: "https://media.base44.com/images/public/6b20e5720d7addc818362508/36227d894152e1fe199274cd1397322b_generated_image.png",
+    src: "/images/base44-mirror/6b20e5720d7addc818362508/36227d894152e1fe199274cd1397322b_generated_image.png",
     title: "UART jumpers on a live header",
     shows:
       "Four female dupont wires seated on the four-pin header, one at a time, with the other ends going to a USB-to-serial adapter rather than to each other.",
@@ -39,7 +39,7 @@ export const LAB_PHOTOS = [
   },
   {
     id: "scope-probe",
-    src: "https://media.base44.com/images/public/6b20e5720d7addc818362508/47c13a16d8a369e5ac649bc45a0326cb_generated_image.png",
+    src: "/images/base44-mirror/6b20e5720d7addc818362508/47c13a16d8a369e5ac649bc45a0326cb_generated_image.png",
     title: "A probe on a pin, grounded properly",
     shows:
       "The probe tip on the pin with the short ground spring touching the board ground right beside it, not a long alligator lead looping across the bench.",
@@ -49,7 +49,7 @@ export const LAB_PHOTOS = [
   },
   {
     id: "logic-analyzer",
-    src: "https://media.base44.com/images/public/6b20e5720d7addc818362508/89c2b2074ecd2bd8fc2ee212ff6e771f_generated_image.png",
+    src: "/images/base44-mirror/6b20e5720d7addc818362508/89c2b2074ecd2bd8fc2ee212ff6e771f_generated_image.png",
     title: "A logic analyzer on a bus",
     shows:
       "Test clips on the flash pins with the ribbon running to the analyzer on the mat, and the ground lead of the ribbon tied to board ground.",
@@ -59,7 +59,7 @@ export const LAB_PHOTOS = [
   },
   {
     id: "multimeter",
-    src: "https://media.base44.com/images/public/6b20e5720d7addc818362508/fba5b4fbf61dd260c537e36151bea7c6_generated_image.png",
+    src: "/images/base44-mirror/6b20e5720d7addc818362508/fba5b4fbf61dd260c537e36151bea7c6_generated_image.png",
     title: "Probes on a component, not on the wire",
     shows:
       "Both probe tips touching the component legs themselves on a breadboard, so the reading includes the part and excludes the jumper resistance.",
@@ -69,7 +69,7 @@ export const LAB_PHOTOS = [
   },
   {
     id: "breadboard-rc",
-    src: "https://media.base44.com/images/public/6b20e5720d7addc818362508/3209d6884102857a06133f31bb7a1088_generated_image.png",
+    src: "/images/base44-mirror/6b20e5720d7addc818362508/3209d6884102857a06133f31bb7a1088_generated_image.png",
     title: "An RC filter built on a breadboard",
     shows:
       "Resistor into capacitor with the output taken across the capacitor, BNC-to-alligator leads clipped to the input, and the ground of the generator tied to the board ground.",
@@ -79,7 +79,7 @@ export const LAB_PHOTOS = [
   },
   {
     id: "hot-air",
-    src: "https://media.base44.com/images/public/6b20e5720d7addc818362508/c3844cb3e2e70b936999b8439f205de4_generated_image.png",
+    src: "/images/base44-mirror/6b20e5720d7addc818362508/c3844cb3e2e70b936999b8439f205de4_generated_image.png",
     title: "Hot air on a QFN",
     shows:
       "The nozzle held above the package with the solder under it gone shiny, tweezers lifting one corner only after the part moves freely.",
@@ -89,7 +89,7 @@ export const LAB_PHOTOS = [
   },
   {
     id: "jtag-ribbon",
-    src: "https://media.base44.com/images/public/6b20e5720d7addc818362508/0a8b0e3b309a3fc16c40b62c1e7cab28_generated_image.png",
+    src: "/images/base44-mirror/6b20e5720d7addc818362508/0a8b0e3b309a3fc16c40b62c1e7cab28_generated_image.png",
     title: "A JTAG ribbon on a debug header",
     shows:
       "The 2x5 ribbon seated on the header with the keying notch aligned to pin 1, the cable supported so its weight does not peel the connector up.",
@@ -99,7 +99,7 @@ export const LAB_PHOTOS = [
   },
   {
     id: "optics-bench",
-    src: "https://media.base44.com/images/public/6b20e5720d7addc818362508/6cd0ece037403f3f0cf1a181be7fce59_generated_image.png",
+    src: "/images/base44-mirror/6b20e5720d7addc818362508/6cd0ece037403f3f0cf1a181be7fce59_generated_image.png",
     title: "A laser and a block on paper",
     shows:
       "The laser clamped and aimed at the middle of the block's polished face, the block standing inside its pencil outline on white paper, protractor alongside.",
@@ -109,7 +109,7 @@ export const LAB_PHOTOS = [
   },
   {
     id: "logic-breadboard",
-    src: "https://media.base44.com/images/public/6b20e5720d7addc818362508/e345198a419229e97ff4cf2a72af4902_generated_image.png",
+    src: "/images/base44-mirror/6b20e5720d7addc818362508/e345198a419229e97ff4cf2a72af4902_generated_image.png",
     title: "Two logic chips on a breadboard",
     shows:
       "Both DIP packages with the notch facing the same way, power and ground on the outer rails, an LED and resistor on the output row, a logic probe on the pin under test.",
@@ -119,7 +119,7 @@ export const LAB_PHOTOS = [
   },
   {
     id: "bench-overview",
-    src: "https://media.base44.com/images/public/6b20e5720d7addc818362508/373f6568223e9cac44db7a7819d1d608_generated_image.png",
+    src: "/images/base44-mirror/6b20e5720d7addc818362508/373f6568223e9cac44db7a7819d1d608_generated_image.png",
     title: "The whole bench, set up",
     shows:
       "Scope, bench supply, soldering station and the target on a grounded mat, with the tools you reach for constantly inside arm's length and the drawers behind.",
@@ -130,7 +130,7 @@ export const LAB_PHOTOS = [
   },
   {
     id: "esd-strap",
-    src: "https://media.base44.com/images/public/6b20e5720d7addc818362508/457fc996004d56f2c7134d6c5f4d7c0d_generated_image.png",
+    src: "/images/base44-mirror/6b20e5720d7addc818362508/457fc996004d56f2c7134d6c5f4d7c0d_generated_image.png",
     title: "The wrist strap, worn",
     shows:
       "The strap snug on the wrist with its coiled lead clipped to the grounded mat, hand holding the board by the edges.",
@@ -140,7 +140,7 @@ export const LAB_PHOTOS = [
   },
   {
     id: "bench-psu",
-    src: "https://media.base44.com/images/public/6b20e5720d7addc818362508/2f57d45127b081119519a1699e1ae327_generated_image.png",
+    src: "/images/base44-mirror/6b20e5720d7addc818362508/2f57d45127b081119519a1699e1ae327_generated_image.png",
     title: "Bench supply leads on the rails",
     shows:
       "Red to the positive rail, black to ground, alligator jaws biting the board's power pins, current limit set low before the output was enabled.",

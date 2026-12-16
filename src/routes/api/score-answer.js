@@ -35,7 +35,7 @@ export const Route = createFileRoute("/api/score-answer")({
           return Response.json({ error: "that answer could not be read" }, { status: 400 });
         }
         try {
-          return Response.json(await markAnswer(input, context.getBase44));
+          return Response.json(await markAnswer(input));
         } catch (error) {
           return Response.json(
             { error: error?.message || "the marker could not answer just now" },

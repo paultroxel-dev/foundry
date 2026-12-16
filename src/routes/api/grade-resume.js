@@ -32,7 +32,7 @@ export const Route = createFileRoute("/api/grade-resume")({
           );
         }
         try {
-          return Response.json(await gradeResume(input, context.getBase44));
+          return Response.json(await gradeResume(input));
         } catch (error) {
           return Response.json(
             { error: error?.message || "the screener could not answer just now" },

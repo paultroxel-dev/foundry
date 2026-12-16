@@ -1,36 +1,16 @@
-import { createClientFromRequest } from "@base44/sdk";
-import { getOwnerToken } from "@/lib/ownerToken";
 import { createMiddleware } from "@tanstack/react-start";
-import { getRequest, setResponseStatus } from "@tanstack/react-start/server";
+import { setResponseStatus } from "@tanstack/react-start/server";
+import { getOwnerToken } from "@/lib/ownerToken";
 
-// Both middlewares hand handlers the same lazy `context.getBase44()`: a
-// function, not the client, because the client needs the platform headers and
-// a handler that never touches Base44 must still answer without them. The
-// platform sets those headers on every request that reaches the server; a
-// visitor's Authorization header makes the client act as that visitor.
-const withGetBase44 = (next, request = getRequest()) => {
-  let client;
-  return next({ context: { getBase44: () => (client ??= createClientFromRequest(request)) } });
-};
-
-// Applied to every server function by src/start.js: sends the visitor's Base44
-// access token with the call so `context.getBase44()` acts as the visitor (entity
-// access rules apply). Anonymous visitors send nothing and get an anonymous client.
+// Local-owner mode: no platform client. The auth middleware attaches the owner
+// unlock token (localStorage) as the Authorization header on every server-fn
+// call; requireUser/requireUserRoute verify it against OWNER_TOKEN below.
 export const authMiddleware = createMiddleware({ type: "function" })
   .client(async ({ next }) => {
-    // Local-owner mode: attach the unlock token from localStorage; the server
-    // middleware verifies it against OWNER_TOKEN. getBase44() stays available
-    // for handlers that still need the platform client (file uploads, slab 2's target).
     const token = typeof window === "undefined" ? null : getOwnerToken();
     return next({ headers: token ? { Authorization: `Bearer ${token}` } : {} });
   })
-  .server(({ next }) => withGetBase44(next));
-
-// Applied to every request by src/start.js, so a server route handler
-// (`server.handlers`) receives the same `context.getBase44()` as a server function.
-export const base44RequestMiddleware = createMiddleware({ type: "request" }).server(({ next, request }) =>
-  withGetBase44(next, request),
-);
+  .server(({ next }) => next());
 
 // Local-owner mode: the caller proves itself with the OWNER_TOKEN secret
 // (constant-time compare), not a platform session. No Base44 round trip.
