@@ -474,5 +474,92 @@ Four moves per pass, no index arithmetic at all — the pointers ARE the arithme
 ::widget drill-c-arith-1::
 `,
     },
+    {
+      id: "c-08",
+      title: "Structs, unions, and bitfields: naming the fields in a byte",
+      minutes: 25,
+      sources: ["kNR — *The C Programming Language*, Kernighan & Ritchie", "cppreference — c_bitfield.html", "gcc-docs — Layout of bit-fields ..."],
+      body: `Three lessons have made you dangerous with raw bytes: arrays gave you rows of them, pointers gave you addresses, arithmetic gave you walks. But reading a datasheet, you do not think in bytes — you think in *fields*: a 1-bit enable, a 3-bit mode, a 4-bit version. C's tool for named fields is the struct, and today it meets the bit-twiddling you already own.
+
+## The struct: a record with named rooms
+
+\`\`\`c
+struct sensor_reading {
+    uint16_t raw;        /* 10-bit ADC value, right-aligned */
+    uint8_t  channel;   /* which input pin */
+    uint32_t timestamp;  /* tick count at capture */
+};
+\`\`\`
+
+A struct is a composite type: named members, each with its own type, living together as one value. Access is the dot: \`reading.channel = 3;\`. Declaring with the keyword every time gets old, so C grew the typedef idiom you will see in every driver header:
+
+\`\`\`c
+typedef struct {
+    uint16_t raw;
+    uint8_t  channel;
+    uint32_t timestamp;
+} sensor_reading_t;
+\`\`\`
+
+Now \`sensor_reading_t\` is a first-class type name. The \`_t\` suffix is house style in embedded code — when you see it, someone is handing you a noun, not a verb. [[1]]
+
+::widget ask::
+
+## Layout, and the padding tax
+
+Members sit in declaration order — but the compiler may insert *padding* between them so each member lands at a naturally aligned address (multiples of its width; a \`uint32_t\` wants to sit at a multiple of 4). Reorder those same members smallest-last and the struct grows, because padding rushes in to keep the big members happy. On a microcontroller, sizeof surprises are not trivia: struct arrays overlay DMA buffers, and a two-byte padding surprise breaks a protocol. Two disciplines follow: order members largest-first when layout matters, and never memcpy a struct across machines with different alignments — the wire format and the in-memory format are different things. [[2]]
+
+## The union: same bytes, many readings
+
+A union overlays its members on the *same* storage. Bytes that can be read two ways — you have met this idea twice already:
+
+\`\`\`c
+union {
+    uint16_t word;
+    struct { uint8_t lo, hi; } bytes;
+} endian_probe;
+
+endian_probe.word = 0x1234;
+printf("%02x%02x\\n", endian_probe.bytes.hi, endian_probe.bytes.lo);
+\`\`\`
+
+This is the runtime endianness probe. On this little-endian machine (verified with gcc before this prose shipped), \`lo\` reads 0x34 and \`hi\` reads 0x12, because little-endian stores the low byte first — \`lo\` is the member at offset 0. Notice the trap: \`printf("%02x%02x", hi, lo)\` prints \`1234\`, which looks like the value you started with. That is a coincidence of print order, not evidence: printing hi before lo un-reverses what memory did. The actual assertion that proves little-endian is \`lo == 0x34\` (and \`hi == 0x12\`) — trust comparisons, not displays. Firmware detects endianness with exactly this union; the W25Q128JV's status byte takes the mirror-image trick, overlaying struct fields onto a single byte so the driver can poke one field at a time while the flash chip sees one byte. Unions are also the classic type-punning trick — modern C gives you the sanctioned spelling, and production code leans on \`memcpy\` when it wants zero controversy. You will meet both in real drivers. [[1]]
+
+## Bitfields: readable, and that is the whole sales pitch
+
+The register — c-02's masks, now with names:
+
+\`\`\`c
+typedef struct {
+    uint8_t busy     : 1;   /* bit 0 */
+    uint8_t wel      : 1;   /* bit 1 */
+    uint8_t reserved : 6;   /* bits 2-7 */
+} w25q_status_t;
+
+w25q_status_t s;
+uint8_t raw = read_status_register();
+memcpy(&s, &raw, 1);        /* interpret the byte */
+if (s.busy) { /* flash is mid-write; wait */ }
+\`\`\`
+
+Reads beautifully: \`s.busy\` instead of \`raw & 0x01\`. But the fine print is a security lesson: **bitfield layout is implementation-defined** — which end the bits pack from, whether ints can straddle boundaries, all of it is compiler territory. The standard does not promise that \`busy\` is bit 0. So the production rule you will see in every serious driver:
+
+**Masks at the wire, structs inside.** Parse incoming bytes with explicit shifts and masks (c-02, deterministic everywhere), then fill a struct for the program to read. Never overlay a bitfield directly onto bytes from another machine — gcc and clang disagree, little- and big-endian disagree, and a wire protocol cannot afford a compiler-dependent parse. Bitfields are ergonomics, not serialization. [[2]]
+
+::widget bitfield::
+
+## The payoff: the W25Q128JV status register
+
+You have already read this datasheet for real. Its status register S0/S1... is exactly this shape: BUSY in bit 0 (writes in progress), WEL in bit 1 (write-enable latch), and the block-protection bits you masked in an earlier drill live up in bits 4-6. Everything in this batch was aimed at this: \`uint8_t\` so the widths match the datasheet, masks so the fields survive any compiler, a struct so the code reads like the register table, and pointers because the flash controller is a magic address holding exactly this byte. When you later drive real SPI flash on the bench, the driver file will look like this lesson wrote it.
+
+## Two drills, pack and unpack
+
+The register idiom has two directions, and you will run both: pack three named fields into one byte, then peel them back apart. Same register, both spellings — write side, read side.
+
+::widget drill-c-structs-1::
+
+::widget drill-c-structs-2::
+`,
+    },
   ],
 };
