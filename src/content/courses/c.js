@@ -621,5 +621,55 @@ Two directions now: count the bytes yourself, then hunt a single one and handle 
 ::widget drill-c-strings-2::
 `,
     },
+    {
+      id: "c-10",
+      title: "Bitwise: the register screwdriver set",
+      minutes: 25,
+      sources: ["kNR — *The C Programming Language*, Kernighan & Ritchie", "cppreference — c/language/operator.html"],
+      body: `Registers do not have fields. A status byte is eight independent one-bit switches sharing an address, and C's bitwise operators are the only screwdriver set that fits them. You met masks in c-02 as a *rule*; today they become a *working vocabulary* — and popcount shows up wearing its fault-injection costume.
+
+## The six operators, in their natural habitat
+
+Every operation below is something you do to a real register. Watch one byte — 0xD3, which is the W25Q128JV's BUSY|WEL plus protection bits — go through the whole toolbox:
+
+\`\`\`c
+(reg >> 1) & 0x1   /* READ bit 1 (WEL): shift down, mask — answer 1   */
+reg & 0x0F         /* mask low nibble            — answer 0x03      */
+reg | 0x04         /* SET bit 2                  — answer 0xD7      */
+reg ^ 0xFF         /* INVERT all bits             — answer 0x2C      */
+(uint8_t)(reg << 4) /* shift left 4, truncated to 8 bits — 0x30      */
+\`\`\`
+
+The pairs to burn in: \`&\` clears bits you did not ask for, \`|\` sets bits without disturbing neighbors, \`^\` flips exactly the ones in the mask. Shifting moves fields to where the mask is — that is why the idiom is **shift-then-mask** for reads and **mask-then-shift** for writes: \`((reg & ~0x30) | (mode << 4))\` plants a 2-bit mode field at bits 4-5 without touching the rest. [[1]]
+
+::widget ask::
+
+## The one trap in the set: shifts truncate
+
+\`(reg << 4)\` on a \`uint8_t\` promotes to \`int\` first, so the intermediate is 32-bit — cast back to \`uint8_t\` and the high bits are GONE. That is not a compiler whim; it is the integer-promotion rule, and it means a left shift can silently discard payload. The bench version: UART baud-rate registers that shift a divisor left and lose the top bits produce a wrong rate with zero warning. Test your shift expectations the way you test everything: against the hardware, or against gcc.
+
+## Popcount: how many bits differ?
+
+\`while (b) { b &= b - 1; count++; }\` — the Kernighan trick. Subtracting 1 flips the lowest set bit and borrows through the zeros above it, so \`b & (b-1)\` deletes exactly one set bit per pass. The loop runs once per SET bit, not per bit position: 0xFF needs 8 passes, 0x01 needs one, 0x00 needs zero.
+
+This is not a trivia optimization. On the bench it IS the fault-injection measurement: dump a register twice — once with the fault injected, once clean — XOR them, and popcount the difference. **One flipped bit is one difference, and the count tells you how many bits your glitch moved.** The Correlation Hunt compendium tool is built out of exactly this primitive. [[2]]
+
+::widget xor::
+
+## The swap that needs no third variable
+
+\`a ^= b; b ^= a; a ^= b;\` — three XORs swap two values without a temp. Verify it on paper with 0xDE and 0xAD, then notice the catastrophic footnote: **if a and b are the same memory cell, the sequence zeroes it.** \`a ^= a\` is 0, and every step after that is 0. The xor swap is a beautiful idiom and a production landmine in one line; firmware codebases that use it always guard against aliasing first.
+
+## Shifts build masks, masks build fields
+
+Left-shift builds power-of-two masks at compile time (\`1 << 3\` IS 0x08), and the combination \`(~(1 << n))\` clears bit n while leaving everything else intact — the clear-bit companion to \`reg | 0x04\`. Read-modify-write on a real register is three operators in a trench coat: mask off the field with \`& ~mask\`, shift your new value up with \`<<\`, glue it back with \`|\`.
+
+The drills below run both directions of this trade: count the changed bits, then swap two fields in one register using nothing but masks.
+
+::widget drill-c-bits-1::
+
+::widget drill-c-bits-2::
+`,
+    },
   ],
 };
