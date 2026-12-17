@@ -8,7 +8,8 @@ import { readDraft, useJudgeProgress, writeDraft } from "@/lib/judgeProgress";
 /** Parse a ladder spec like "c:c-types-1,c-types-2,c-types-3" into exercises. */
 function parseSpec(spec) {
   if (!spec) return [];
-  const [trackId, idsStr] = String(spec).split(":");
+  const stripped = String(spec).replace(/^ladder-/, "");
+  const [trackId, idsStr] = stripped.split(":");
   if (!trackId || !idsStr) return [];
   return idsStr
     .split(",")
