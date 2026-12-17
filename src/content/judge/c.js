@@ -681,6 +681,8 @@ export const C_TRACK = {
           tests: [
             { stdin: "0102aabb02017f\n", expected: "2\n" },
             { stdin: "0101aa0102bbcc\n", expected: "3\n" },
+            { stdin: "0101aa0201\n", expected: "1\n" },
+            { stdin: "0101ff0201\n", expected: "1\n" },
           ],
           hints: [
             "The loop is `while (i + 1 < n)`, then `type = buf[i]; len = buf[i + 1];`",

@@ -712,5 +712,82 @@ Two drills now, both sides of the deal: build on the heap and prove every byte, 
 ::widget drill-c-heap-2::
 `,
     },
+    {
+      id: "c-12",
+      title: "The TLV parser: bound before trust",
+      minutes: 30,
+      sources: ["kNR — *The C Programming Language*, Kernighan & Ritchie", "cppreference — c/string/byte/memcpy.html", "W25Q128JV datasheet — Winbond, section on continuous read / JEDEC (0x9F) and SFDP (0x5A) fixed-length frames"],
+      body: `Every protocol you will ever put a logic analyzer on speaks some dialect of the same three-word sentence: *this is what I am (type), this is how big I am (length), this is me (value).* Type-Length-Value — TLV — is the skeleton underneath I2C register maps, USB descriptors, TLS extensions, TPM command streams, and the firmware-update manifest your host reads off the W25Q128JV before deciding whether the image is worth booting. Eleven lessons ago you started with types. This capstone assembles everything into the real artifact: a parser. And the one fact that separates a parser from a security hole is this: **the length byte is not metadata — it is an attacker-controlled claim.**
+
+## The shape of a record
+
+A TLV stream is a buffer plus a promise nobody made to you. Each record begins with a header you may read only after proving it exists: one byte of type, one byte of length. The length says how many value bytes follow. Nothing enforces that number. The bytes came off a bus, out of a flash dump, over a wire — any one of them can be corruption, truncation, or an attack. The parser's job is to walk the records, consume what is real, and refuse to touch a single byte past the buffer on the strength of a length field's word alone.
+
+## Walk with an index
+
+Pointers were the victory of the middle lessons, but a parser wants an index, because the index IS your bound arithmetic — one variable holds both "where I am" and "how far is left":
+
+\`\`\`c
+/* firmware manifest: type 0x01 = version (2 bytes), 0x02 = crc8 (1 byte) */
+int walk_manifest(const uint8_t *buf, size_t n, int *ok) {
+    int records = 0;
+    size_t i = 0;
+    *ok = 1;
+    while (i + 1 < n) {              /* a header FITS: T and L both readable */
+        uint8_t type = buf[i];
+        uint8_t len  = buf[i + 1];   /* a CLAIM, not a fact */
+        if (i + 2 + (size_t)len > n) {
+            *ok = 0;                 /* the lie is detected; the walk stops */
+            break;
+        }
+        /* consume buf[i + 2 .. i + 2 + len - 1] — now licensed to exist */
+        records++;
+        i += 2 + (size_t)len;        /* index arithmetic is the whole parser */
+    }
+    return records;
+}
+\`\`\`
+
+Three idiom details worth fixing in muscle memory. \`while (i + 1 < n)\` is the header check: with fewer than 2 bytes left there is no record to read, only padding. The bound test \`i + 2 + (size_t)len > n\` runs BEFORE any payload byte is touched — the cast documents that the sum is width-safe, since \`len\` promotes to a wide integer for the arithmetic and can never overflow it from 8 bits. And \`i += 2 + (size_t)len\` is the advance: the same expression that gated the record is the one that steps over it, so the check and the stride can never drift apart. [[2]]
+
+::widget ask::
+
+## Bound before trust
+
+The order of operations is the lesson. Read the header, test the claim, and only then dereference what the claim licenses — the copy, the loop trip count, the offset you add to the index. Learners reach for the memcpy first and the bounds check second; that ordering is the vulnerability, in every CVE whose name contains "out-of-bounds read." The length field is a privilege the buffer grants or denies, and the check is where the denial happens. One check, made first, and the record is real.
+
+## Silence versus alarm
+
+Run the walker (compiled with \`gcc -std=c11 -Wall -Wextra\`) on three buffers and watch the policy surface appear:
+
+\`\`\`text
+--- good manifest ---      01 02 01 02  02 01 ab  01 02 03 04
+records=3 ok=1            version, crc, version: every claim backed
+
+--- lying length ---      01 01 aa  02 0f bb
+records=1 ok=0            a claim of 15 payload bytes, 1 present: ALARM
+
+--- stub header ---        01 01 aa  02
+records=1 ok=1            nothing was claimed: silence
+\`\`\`
+
+Not every early exit means the same thing. A truncated header is silence — trailing bytes too few to even lie with, the loop simply ends. A truncated payload is an alarm: a length was asserted and the buffer refused to back it. What you DO with the alarm is policy: the drill below takes the skip-and-stop policy, while a boot ROM treats a lying manifest as grounds to refuse the update entirely. The unforgivable answer is treating the check as optional, because the attacker's entire deliverable is a length field your parser chose to believe.
+
+## Strings terminate, protocols carry lengths — and lengths lie
+
+In the strings lesson the rule was "strings terminate, protocols carry lengths." Here is the darker half of that contract: an explicit length is a number stored in attacker-controllable memory, which is why every parser bound check you write is a security control, not a courtesy. And parsers run early — a firmware-update flow often walks the manifest BEFORE signature verification, so the parser is the attack surface of the unverified blob. Hand the buffer to a robust walker and the signature check happens on real structure; hand it to a hopeful one and the signature check never happens at all.
+
+Two bench witnesses close the course. Integrity: a CRC-8 is the cheapest tamper-evidence a stream can carry, and you can compute it by hand. And measurement: the fault-injection experiments ahead compare golden and glitched dumps bit by bit — the popcount-of-the-xor from the bitwise lesson is that instrument's readout.
+
+::widget drill-c-parse-2::
+
+::widget drill-c-parse-3::
+
+## The ladder
+
+Twelve lessons, one climb: types gave you sizes, operators gave you arithmetic, control flow gave you the walk, functions gave you the contract, pointers gave you the buffer, arrays gave you the stride, structs gave you the record, strings gave you the terminator, bitwise gave you the masks and the difference-count, the heap gave you runtime ownership — and the parser needs every one of them at once. The course-end ladder runs four rungs, one problem at a time, oldest skill first. Clear it and C on the Metal is yours; the bench tools that grow out of this lesson — TLV Frame Lab in the Compendium — will meet you there.
+
+::widget ladder-c:c-types-1,c-pointers-1,c-structs-2,c-parse-1::`
+    },
   ],
 };

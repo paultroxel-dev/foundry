@@ -83,8 +83,8 @@ def judge_census():
         if not fname.endswith(".js"):
             continue
         src = read(os.path.join(JUDGE_DIR, fname))
-        # track ids: 4-space indent `id: "..."` (inside export const X_TRACK)
-        for m in re.finditer(r'^    id: "([a-z0-9-]+)",$', src, re.M):
+        # track ids: 2-space `id: "..."` directly inside export const X_TRACK = {
+        for m in re.finditer(r'^export const [A-Z_]+_TRACK = \{\n  id: "([a-z0-9-]+)",$', src, re.M):
             tracks.add(m.group(1))
         # exercise ids: 10-space indent `id: "..."` (inside exercises arrays)
         for m in re.finditer(r'^          id: "([a-z0-9-]+)",$', src, re.M):
@@ -156,7 +156,7 @@ def parse_course(path):
 
 # ---------- per-lesson validation ----------
 
-DIRECTIVE_LINE_OK = re.compile(r"^::widget ([a-z0-9:-]+)::$")
+DIRECTIVE_LINE_OK = re.compile(r"^::widget ([a-z0-9-:,]+)::$")
 DIRECTIVE_ANY = re.compile(r"::widget\b")
 
 def validate_lesson(les, src, exercises, tracks, widgets, lb_pattern):
