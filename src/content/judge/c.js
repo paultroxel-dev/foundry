@@ -119,6 +119,53 @@ export const C_TRACK = {
       ],
     },
     {
+      id: "c-arith",
+      title: "Pointer arithmetic: stride, walk, fence",
+      summary: "p + 1 skips a whole element. The stride is the pointed-at type's width, and the fence rule bounds every walk.",
+      teach: {
+        lead: "Pointer arithmetic is stride-aware: p + 1 advances by sizeof(*p) bytes. That single fact makes indexing, walking, and offset-finding all the same operation, and makes the one-past-the-end fence the boundary every buffer loop lives by.",
+        points: [
+          "`uint16_t *` strides 2 bytes per +1; `uint32_t *` strides 4; `uint8_t *` strides 1.",
+          "`a[i]` is exactly `*(a + i)` — indexing is arithmetic plus dereference.",
+          "Sentinel walk: a moving pointer vs a fixed end pointer, `while (p < end)`.",
+          "One past the end: legal to compute, illegal to dereference. Past that, illegal even to compute.",
+        ],
+        example: {
+          caption: "Stride in action: the same +1, three widths",
+          stdin: "",
+          expected: "b: 1\nh: 2\nw: 4\n",
+          code:
+            '#include <stdio.h>\n#include <stdint.h>\n\nint main(void) {\n    uint8_t bytes[4]  = {1, 2, 3, 4};\n    uint16_t halves[4] = {10, 20, 30, 40};\n    uint32_t words[4]  = {100, 200, 300, 400};\n    printf("b: %u\\n", *(bytes + 1));\n    printf("h: %u\\n", *(halves + 1));\n    printf("w: %u\\n", *(words + 1));\n    return 0;\n}\n',
+        },
+        gotcha: "Subtracting two pointers into the SAME array yields the distance in ELEMENTS, not bytes — the offset falls out of the pointer pair without a loop counter.",
+        check: {
+          q: "`p` is a `uint32_t *` at address 0x1000. What address is `p + 1`?",
+          options: ["0x1004", "0x1001", "0x1008", "Undefined — pointer addition is illegal"],
+          answer: 0,
+          why: "The stride is sizeof(uint32_t) = 4 bytes; the address advances by one element.",
+        },
+      },
+      exercises: [
+        {
+          id: "c-arith-1",
+          title: "Reverse hex bytes with two pointers",
+          difficulty: "warmup",
+          prompt: "Read a count n, then n hex bytes. Reverse the array in place using two pointers (front and back, swapping inward), then print the bytes space-separated, no trailing space.",
+          io: "in: `4` then `de ad be ef` · out: `ef be ad de`",
+          starter:
+            '#include <stdio.h>\n#include <stdint.h>\n\nint main(void) {\n    uint32_t n = 0;\n    if (scanf("%u", &n) != 1 || n == 0 || n > 64) return 1;\n    uint8_t buf[64];\n    for (uint32_t i = 0; i < n; i++) {\n        if (scanf("%hhx", &buf[i]) != 1) return 1;\n    }\n    /* reverse in place with two pointers */\n    for (uint32_t i = 0; i < n; i++) printf(i ? " %02x" : "%02x", buf[i]);\n    printf("\\n");\n    return 0;\n}\n',
+          tests: [
+            { stdin: "4\nde ad be ef\n", expected: "ef be ad de\n" },
+            { stdin: "1\n7f\n", expected: "7f\n" },
+            { stdin: "5\n01 02 03 04 05\n", expected: "05 04 03 02 01\n" },
+          ],
+          hints: ["Front and back pointers: `uint8_t *l = buf, *r = buf + n - 1; while (l < r) { ... }`", "Swap through them like c-06: temporary, dereference-assign, dereference-assign."],
+          solution:
+            '#include <stdio.h>\n#include <stdint.h>\n\nint main(void) {\n    uint32_t n = 0;\n    if (scanf("%u", &n) != 1 || n == 0 || n > 64) return 1;\n    uint8_t buf[64];\n    for (uint32_t i = 0; i < n; i++) {\n        if (scanf("%hhx", &buf[i]) != 1) return 1;\n    }\n    uint8_t *l = buf, *r = buf + n - 1;\n    while (l < r) {\n        uint8_t t = *l;\n        *l = *r;\n        *r = t;\n        l++;\n        r--;\n    }\n    for (uint32_t i = 0; i < n; i++) printf(i ? " %02x" : "%02x", buf[i]);\n    printf("\\n");\n    return 0;\n}\n',
+        },
+      ],
+    },
+    {
       id: "c-arrays",
       title: "Arrays: fill, walk, and sum",
       summary: "Contiguous bytes, indexing as arithmetic, and the loop that walks them.",

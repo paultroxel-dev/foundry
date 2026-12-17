@@ -383,5 +383,96 @@ Three dereferences, four lines, the entire idea. Trace it with a pencil on real 
 ::widget drill-c-pointers-warmup::
 `,
     },
+    {
+      id: "c-07",
+      title: "Pointer arithmetic: walking the buffer",
+      minutes: 32,
+      summary:
+        "p + 1 skips a whole element, a[i] is *(a + i) wearing a hat, and the sentinel walk with its one-past-the-end fence rule.",
+      sources: ["knr-c", "cppreference", "gcc-docs"],
+      body: `Pointers hold addresses — that was c-06's whole idea. Now the superpower: addresses can be *computed*. \`p + 1\` does not add one to the address; it moves the pointer forward by ONE ELEMENT. Pointer arithmetic is stride-aware, and the stride is the width of whatever the pointer points at. Miss this and every buffer walk you write silently skips bytes.
+
+## p + 1 skips a whole element
+
+\`\`\`c
+uint16_t words[4] = {0x1111, 0x2222, 0x3333, 0x4444};
+uint16_t *p = words;      /* points at 0x1111 */
+p = p + 1;                /* points at 0x2222 — the address moved 2 BYTES */
+\`\`\`
+
+If each \`uint16_t\` is two bytes, the address under \`p\` advances by two, not one. The pointer remembers its type: \`uint16_t *\` strides 2, \`uint32_t *\` strides 4, \`uint8_t *\` strides 1. This is why pointers are *typed* — not decoration, but stride information. Walk a \`uint8_t *\` over a byte stream and you move a byte at a time; walk a \`uint32_t *\` over the same memory and every \`+1\` jumps four bytes. Two pointers with different types can hold the same address and disagree about what "next" means. [[1]]
+
+::widget ask::
+
+## Indexing is this arithmetic wearing a hat
+
+c-05 said \`a[i]\` means "base plus i times width." Now the formal statement: **\`a[i]\` is exactly \`*(a + i)\`** — offset by i elements, then dereference. The compiler literally reads it that way, which is why subscripting works on pointers too:
+
+\`\`\`c
+*(words + 2)    /* same as words[2] — 0x3333 */
+2[words]        /* ALSO words[2] — it parses: *(2 + words) */
+\`\`\`
+
+Yes, the second line is legal C: addition commutes, so \`a[i]\` and \`i[a]\` are the same expression. Nobody writes that on purpose — but it proves the deeper fact: there is no "array indexing" in C. There is only pointer arithmetic and dereference, with two spellings. [[1]]
+
+## The sentinel walk — the firmware loop of record
+
+Index loops are fine, but the idiom that dominates real firmware walks one pointer against a fixed END marker:
+
+\`\`\`c
+uint8_t *p = buf;
+const uint8_t *end = buf + 8;
+while (p < end) {
+    /* touch *p */
+    p++;
+}
+\`\`\`
+
+Two pointers: one moving, one marking the wall. Every buffer-processing loop in every driver you will ever read has this shape — scan for a header, skip a field, copy until end. The wall pointer is computed once and never dereferenced; it exists to be compared against, nothing else.
+
+## One past the end: legal to point, illegal to touch
+
+Here is the rule that surprises everyone: computing \`buf + n\` — one element *past* the last — is **legal**. Dereferencing it is not. The pointer may stand on the fence; it may not look over. Touch \`*end\` and the behavior is undefined: no fence, no neighbor guarantee, compiler entitled to anything — c-03's lesson again, now in pointer form.
+
+And one step further than that — \`buf + n + 1\` — is not even legal to *compute*. The fence has exactly one legal foothold, then thin air. Between them, these two rules draw the sharpest line in C: pointing one past the end is a tool; touching anything at or beyond it is the bug class that fills CVE databases. [[2]]
+
+::widget match::
+
+## The bench: signature hunting in a dump
+
+Real firmware triage walks a pointer over a dumped flash image looking for magic bytes — and turns the pointer back into an offset with pointer *subtraction*:
+
+\`\`\`c
+const uint8_t sig[4] = {0xDE, 0xAD, 0xBE, 0xEF};
+for (const uint8_t *p = dump; p < dump_end - 3; p++) {
+    if (p[0] == sig[0] && p[1] == sig[1] &&
+        p[2] == sig[2] && p[3] == sig[3]) {
+        printf("hit at offset %ld\\n", (long)(p - dump));
+    }
+}
+\`\`\`
+
+Read the last line twice: \`p - dump\` subtracts two pointers into the SAME array and yields the distance *in elements* — the reverse of this lesson's addition. That is how scanners report "found at offset 0x2A0" without ever counting a loop variable: the pointer difference IS the offset. Notice also the loop bound \`dump_end - 3\`: the fence rule in action, stepping back so the four-byte read can never cross the wall. (Production code would say \`memcmp(p, sig, 4) == 0\` — the strings lesson makes that idiom yours.)
+
+## Two ends, one reversal
+
+The classic in-place reversal: one pointer at each end, swap, walk inward, stop at the crossing:
+
+\`\`\`c
+uint8_t *l = buf, *r = buf + n - 1;
+while (l < r) {
+    uint8_t t = *l;
+    *l = *r;
+    *r = t;
+    l++;
+    r--;
+}
+\`\`\`
+
+Four moves per pass, no index arithmetic at all — the pointers ARE the arithmetic. This loop is c-06's swap and this lesson's walk fused together, and it is exactly your drill below.
+
+::widget drill-c-arith-1::
+`,
+    },
   ],
 };
