@@ -58,7 +58,7 @@ The classic, annotated line by line, because every token earns its place:
 #include <stdio.h>   /* paste stdio.h here: declares printf */
 
 int main(void) {     /* the entry point: returns a status to the OS */
-    printf("hello, hardware\n");   /* \n: newline, or your prompt sticks */
+    printf("hello, hardware\\n");   /* \\n: newline, or your prompt sticks */
     return 0;        /* 0 = success; nonzero codes are how scripts detect failure */
 }
 \`\`\`
@@ -236,6 +236,78 @@ Read that function slowly — it is tomorrow's whole lesson compressed to three 
 ## Scope, lifetime, and where things live
 
 Three storage classes matter on the bench: *locals* (stack frame, die at return), *globals and statics* (fixed address, live for the program's whole run, initialized data lives in the binary), and *heap* (claimed with malloc, Lesson 11's subject). In embedded work, globals at fixed addresses are the norm — the linker assigns them real, inspectable locations you can find in the .map file, and hardware registers themselves are just globals at magic addresses. The frame-versus-global distinction also drives the attack: locals are corruptible by overflow, globals are visible to any code that names them, and both have torn real firmware apart. [[1]]`,
+    },
+
+    {
+      id: "c-05",
+      title: "Arrays, memory layout, and the great decay",
+      minutes: 30,
+      summary:
+        "Where values actually live in RAM: contiguous elements, indexing as base-plus-offset-times-width, and the moment an array name stops being an array.",
+      sources: ["knr-c", "cppreference", "gcc-docs"],
+      body: `Functions gave you frames. Now go one floor down: the array, C's only real container, and the closest thing programming has to a row of labeled drawer slots in physical memory. This is the lesson where pointers stop being abstract — because an array already is one, hiding in plain sight.
+
+## Contiguous means what it says
+
+\`uint8_t buf[4] = {0xDE, 0xAD, 0xBE, 0xEF};\`
+
+That line asks the compiler for four bytes, **side by side**, no gaps. Not four pointers to four values: four values, touching. On the bench this is not negotiable: a flash page is a contiguous array of 256 bytes. A UART ring buffer is an array with a read finger and a write finger chasing each other through it. Datasheet register maps are arrays of volatile addresses. When you picture an array, picture real physical locations — because the CPU does. [[1]]
+
+::widget bitfield::
+
+## Indexing is arithmetic, not magic
+
+\`buf[3]\` does not mean "the fourth drawer by name." It means: start address of the array, plus three times the width of one element, read that many bytes. Draw it: if \`buf\` starts at 0x2000_0000, \`buf[3]\` is the byte AT 0x2000_0003. Same width, same stride, every step.
+
+That is why C numbers arrays from zero — the zeroth element is "zero steps from the start" — and why \`buf[n]\` on an n-element array walks off the end into whatever lives at address \`start + n\`: there is no fence, just the next memory cell. The famous Heartbleed bug is this sentence with consequences. [[3]]
+
+## sizeof honesty — and where it dies
+
+Where the array is declared and lives, sizeof tells the truth:
+
+\`\`\`
+sizeof(buf)           /* 4  — total bytes */
+sizeof(buf[0])        /* 1  — one element */
+sizeof(buf) / sizeof(buf[0])   /* 4 — element count, the classic idiom */
+\`\`\`
+
+## The great decay
+
+Now the trap that generations of C programmers hit: **pass the array anywhere, and it stops being an array.**
+
+\`\`\`c
+void take(uint8_t b[4]) {
+    sizeof(b);    /* 8 on a 64-bit machine: a POINTER'S size, not the array's */
+}
+\`\`\`
+
+The \`[4]\` in the parameter is decorative — the compiler reads \`uint8_t *b\`. Inside \`take\`, \`sizeof(b)\` reports the pointer's width, and the element count is simply gone. This is "decaying to a pointer": the array name, at almost every use, quietly becomes "address of the first element."
+
+The consequence is a C law you already saw in c-04 and now get to enforce: **you cannot ask an array how big it is; you must pass the size beside it, every single time.** Buffer parsing functions like \`memcpy(dst, src, len)\` take the length as an explicit argument for exactly this reason — \`src\` cannot know its own size anymore. [[2]]
+
+::widget ask::
+
+## Fill it, walk it, sum it
+
+The classic trio of array operations, done the bench way — read real bytes, count them, add them up:
+
+\`\`\`c
+uint8_t flash[8];
+for (uint32_t i = 0; i < 8; i++) {
+    if (scanf("%hhx", &flash[i]) != 1) return 1;   /* read 8 hex bytes */
+}
+uint32_t sum = 0;
+for (uint32_t i = 0; i < 8; i++) sum += flash[i];
+printf("%u\\n", sum);
+\`\`\`
+
+No malloc yet (that is Lesson 11) — a fixed-size array on the frame, walked by index, summed into an accumulator. This is 90% of firmware loop code.
+
+::widget drill-c-arrays-1::
+
+## Zero, initialization, and what lives there
+
+\`uint8_t buf[4] = {0};\` zeros all four bytes. Omit the initializer and the contents are **whatever was there before** — the stack never wipes itself between uses, and leftover bytes from a previous call are a genuine leak vector: a previous function's locals could still be readable in your uninitialized buffer. On the bench, "uninitialized buffer" has literally shipped other people's secrets to attackers. Initialize or be deliberate about not. [[2]]`, 
     },
   ],
 };

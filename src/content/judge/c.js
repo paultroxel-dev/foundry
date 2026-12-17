@@ -73,6 +73,52 @@ export const C_TRACK = {
       ],
     },
     {
+      id: "c-arrays",
+      title: "Arrays: fill, walk, and sum",
+      summary: "Contiguous bytes, indexing as arithmetic, and the loop that walks them.",
+      teach: {
+        lead: "An array is a row of values touching in memory. Indexing is base-plus-offset-times-width, so buf[3] means 'the byte three steps from the start' — and walking off the end just keeps stepping into neighbors.",
+        points: [
+          "`uint8_t buf[8]` asks for eight bytes, side by side.",
+          "`buf[i]` is *(buf + i): index arithmetic, not a name lookup.",
+          "`sizeof(buf)/sizeof(buf[0])` counts elements only where the array itself lives.",
+          "Passed to a function, the array decays to a pointer and loses its size.",
+        ],
+        example: {
+          caption: "Fill an array from hex input and sum its bytes",
+          stdin: "",
+          expected: "sum = 485\n",
+          code:
+            '#include <stdio.h>\n#include <stdint.h>\n\nint main(void) {\n    uint8_t buf[4] = {0xDE, 0xAD, 0xBE, 0xEF};\n    uint32_t sum = 0;\n    for (uint32_t i = 0; i < 4; i++) sum += buf[i];\n    printf("sum = %u\\n", sum);\n    return 0;\n}\n',
+        },
+        gotcha: "Inside a function that received `b[8]`, `sizeof(b)` is the pointer's size — the length must travel with the pointer as a separate argument.",
+        check: {
+          q: "What is `buf[2]` equivalent to?",
+          options: ["*(buf + 2)", "*buf + 2", "&buf[0] + 4", "buf(2)"],
+          answer: 0,
+          why: "Indexing is defined as pointer arithmetic followed by a dereference.",
+        },
+      },
+      exercises: [
+        {
+          id: "c-arrays-1",
+          title: "Sum the high nibbles",
+          difficulty: "warmup",
+          prompt: "Read 8 hex bytes into an array, then print the sum of each byte's HIGH nibble as a decimal number. High nibble of 0xDE is 0xD (13).",
+          io: "in: `de ad be ef 11 22 33 44` · out: `58`",
+          starter:
+            '#include <stdio.h>\n#include <stdint.h>\n\nint main(void) {\n    uint8_t buf[8];\n    for (int i = 0; i < 8; i++) {\n        if (scanf("%hhx", &buf[i]) != 1) return 1;\n    }\n    /* walk the array, mask the high nibble of each byte, sum them */\n    return 0;\n}\n',
+          tests: [
+            { stdin: "de ad be ef 11 22 33 44\n", expected: "58\n" },
+            { stdin: "ff ff ff ff ff ff ff ff\n", expected: "120\n" },
+          ],
+          hints: ["High nibble of `buf[i]` is `(buf[i] >> 4) & 0xF`.", "Accumulate into a `uint32_t`, then one printf with `%u`."],
+          solution:
+            '#include <stdio.h>\n#include <stdint.h>\n\nint main(void) {\n    uint8_t buf[8];\n    for (int i = 0; i < 8; i++) {\n        if (scanf("%hhx", &buf[i]) != 1) return 1;\n    }\n    uint32_t sum = 0;\n    for (int i = 0; i < 8; i++) sum += (uint32_t)((buf[i] >> 4) & 0xFu);\n    printf("%u\\n", sum);\n    return 0;\n}\n',
+        },
+      ],
+    },
+    {
       id: "c-types",
       title: "Types, width and printf",
       summary: "Why the width is part of the type, and why the format specifier is not decoration.",
