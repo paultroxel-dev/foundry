@@ -671,5 +671,46 @@ The drills below run both directions of this trade: count the changed bits, then
 ::widget drill-c-bits-2::
 `,
     },
+    {
+      id: "c-11",
+      title: "The heap: malloc, calloc, free",
+      minutes: 25,
+      sources: ["kNR — *The C Programming Language*, Kernighan & Ritchie", "cppreference — c/memory/c_malloc.html"],
+      body: `So far every buffer you owned lived in one of two places: the stack (gone when the function returns) or static storage (there before main). The heap is the third place, and the only one you negotiate for at runtime: you ask for n bytes, you get them for exactly as long as you promise to give them back, and in between you obey two contracts — one with the allocator, one with the attacker who wants to read what you forgot.
+
+## malloc: n bytes, zero promises
+
+\`\`\`c
+uint8_t *buf = malloc(64);        /* 64 bytes: contents UNSPECIFIED */
+if (buf == NULL) { /* the ask can fail — check before use */ }
+\`\`\`
+
+Three facts in one line. \`malloc(n)\` returns a pointer to at least n usable bytes. Those bytes are **not zero** — they are whatever the allocator's most recent tenant left behind. And the call can fail, returning \`NULL\`, which means every allocation is a branch you must take. Reading freshly-malloc'd bytes without initializing them is the classic uninit-read bug, and it has a security face: **the garbage is not noise, it is the previous tenant's data.** On a device that just processed a key or a password, an uninitialized buffer handed to a logging path can leak exactly that. [[1]]
+
+::widget ask::
+
+## calloc: zeroed by contract
+
+\`calloc(n, 1)\` allocates n bytes and zeroes them — that is not a courtesy, it is the function's definition. When a buffer will be parsed, accumulated into, or exposed, starting from zero is the difference between "empty" and "whatever was there before." The allocator cannot promise what malloc'd memory contains, but calloc'd memory has exactly one legal content before your first write.
+
+## free: every success buys exactly one
+
+\`\`\`c
+free(buf);        /* the promise kept — or leaked if skipped */
+\`\`\`
+
+The deal has no garbage collector backing it: **every successful allocation needs exactly one free.** Zero frees is a leak — the block is lost until the process dies, and on a long-running device, leaks are not slow, they are a clock counting down to allocation failure. Two frees, or a free followed by use, is undefined behavior — and use-after-free is not a crash you get politely on real hardware; it is one of the most exploited memory-corruption classes in existence, because the freed block often still holds your pointer-shaped data, ready for whoever asks next. Dangling-pointer discipline: after \`free(buf)\`, the pointer value is poison — assign it \`NULL\` if that helps you remember (\`free(NULL)\` is legal and does nothing).
+
+## Where this sits on a real device
+
+Many bare-metal firmware images ship with **no heap at all** — static and stack allocation only — precisely because malloc's failure modes are hostile on a device nobody reboots. Where the heap exists (RTOS, Linux-driven boards), the production checklist reads: bound every size before it reaches malloc, check NULL, initialize before read, free exactly once on every path — including the error paths — and never hand a raw heap pointer across a subsystem boundary without saying who owns the free. That owner question, more than any API detail, is what heap code reviews argue about.
+
+Two drills now, both sides of the deal: build on the heap and prove every byte, then let calloc carry the zero contract.
+
+::widget drill-c-heap-1::
+
+::widget drill-c-heap-2::
+`,
+    },
   ],
 };
