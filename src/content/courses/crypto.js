@@ -170,7 +170,7 @@ ECDSA signs with a per-signature random value. If that value repeats — or is p
 
 ## Padding: where RSA actually breaks
 
-Textbook RSA is deterministic and malleable, so real use adds padding, and padding is where twenty years of attacks live. PKCS#1 v1.5 encryption is broken by Bleichenbacher's oracle: any distinguishable response to a malformed padding lets an attacker decrypt, one bit at a time, with a few thousand queries. OAEP is the fix, and constant-time error handling is the other half. [[4]]
+Textbook RSA is deterministic and malleable, so real use adds padding, and padding is where twenty years of attacks live. PKCS#1 v1.5 encryption is broken by Bleichenbacher's oracle: any distinguishable response to a malformed padding lets an attacker decrypt, one bit at a time, with a few thousand queries. OAEP is the fix, and constant-time error handling is the other half. [[3]]
 
 Modern practice: do not encrypt with RSA at all. Use it to sign, or use ECDH to establish a symmetric key and encrypt with an AEAD.
 
