@@ -1,0 +1,241 @@
+// The C programming course — Programming track. Poured in batches; this first
+// commit ships c-01..c-04. Judge drills attach per lesson via ::widget
+// directives; the course-end ladder ships with c-12.
+
+export default {
+  id: "c",
+  track: "programming",
+  title: "C on the Metal",
+  short: "C",
+  blurb:
+    "The language firmware is actually written in. Fixed-width types, pointers, masks and a real binary parser — built from hello world to TLV frames, one runnable drill at a time.",
+  level: "Beginner",
+  icon: "binary",
+  accent: "mint",
+  prereq: "Linux CLI (recommended)",
+  lessons: [
+    {
+      id: "c-01",
+      title: "From text to binary: what gcc actually does",
+      minutes: 25,
+      summary:
+        "Preprocess, compile, assemble, link — the four acts of turning your text into a program, and how to watch each one happen on your own machine.",
+      sources: ["knr-c", "cppreference", "gcc-docs"],
+      body: `You have written C before — functions were your ceiling in C I. This course starts at the floor and rebuilds it, because hardware security work demands you understand what happens *between* typing code and seeing output. The first secret: your C file never "runs." It is transformed, stage by stage, into something the CPU can chew.
+
+## The four acts
+
+When you type \`gcc hello.c -o hello\`, you are launching a pipeline of four distinct programs, each passing its output to the next: [[1]]
+
+1. **Preprocessor** — the \`#\` lines. \`#include <stdio.h>\` is literally find-and-replace: the preprocessor pastes the entire text of stdio.h into your file at that spot. No type checking, no compiling — just text surgery. You can see the result yourself: \`gcc -E hello.c\` dumps the expanded text to your terminal.
+2. **Compiler** — the transformation of C into assembly for your exact CPU. This is where your syntax errors are caught, your types checked, your optimizations chosen. \`gcc -S hello.c\` stops here and leaves hello.s — readable assembly, which later in this course you will read like a native language.
+3. **Assembler** — assembly text into machine bytes. \`gcc -c hello.c\` produces hello.o, an *object file*: real machine code for the functions you wrote, but with holes where library calls and other-file functions go.
+4. **Linker** — the hole-filler. It stitches your object file together with the standard library implementations and writes the final executable. \`printf\` does not exist until this step; until linking, it is a promise.
+
+::widget bitfield::
+
+Most tutorials blur this into "compiling." Hardware security people cannot afford the blur, because each stage is a place things go wrong — and a place exploits can live. Preprocessor abuse is a vulnerability class of its own. Miscompiled code is a research topic. Linked libraries are an attack surface. You will meet all of these later; today you learn to *watch the acts happen*.
+
+## Watching it happen
+
+Try this on your machine — and yes, actually typing these matters for your fingers, not just your eyes:
+
+\`\`\`
+gcc -E hello.c | wc -l     # count preprocessed lines — thousands
+gcc -S hello.c             # open hello.s: your code, as assembly
+gcc -c hello.c             # hello.o: machine code with holes
+file hello.o                # "relocatable" — the linker's raw material
+gcc hello.c -o hello        # all four acts, one command
+\`\`\`
+
+The jump from a ~10-line source file to thousands of preprocessed lines surprises everyone the first time. That expansion *is* what the compiler actually sees — not your tidy file, but a mountain of declarations your code sits on top of. [[2]]
+
+## Hello, world — read for comprehension now
+
+The classic, annotated line by line, because every token earns its place:
+
+\`\`\`c
+#include <stdio.h>   /* paste stdio.h here: declares printf */
+
+int main(void) {     /* the entry point: returns a status to the OS */
+    printf("hello, hardware\n");   /* \n: newline, or your prompt sticks */
+    return 0;        /* 0 = success; nonzero codes are how scripts detect failure */
+}
+\`\`\`
+
+Three facts people learn late, so you learn them now: \`main\` returns \`int\` because the *operating system* reads that value — \`echo $?\` after running any program shows you the last exit status in your shell. \`printf\` returns a value too (the character count), which almost nobody checks — the start of a long theme: in C, return values are for *you* to check, and \`scanf\` and friends punish those who do not. And \`"\\n"\` is one character, not two — the backslash is an escape that modifies the next character, your first taste of C's love of dense notation. [[1]]
+
+::widget drill-c-toolchain-1::
+
+## Why the bench cares
+
+On your bench, "compile" is rarely one command. Cross-compilation — building on your x86 laptop *for* an ARM Cortex target — uses the same four acts with a different toolchain name (\`arm-none-eabi-gcc\`), and firmware engineers argue about compilers the way electricians argue about multimeters. When you flash a board later, the file you flash was born from these exact stages, minus the final linking act: firmware often links itself into a fixed memory address and stops there. The mental model you built today — *text, expanded text, assembly, object, executable* — is the map you will use the rest of this course.`,
+    },
+    {
+      id: "c-02",
+      title: "Types, widths, and why int betrays you",
+      minutes: 30,
+      summary:
+        "int is a lie of convenience: fixed-width types from stdint.h, hex notation as a first language, and the mask operation hardware people use ten times a day.",
+      sources: ["knr-c", "cppreference"],
+      body: `In mathematics, a number is a number. In C, a number *lives somewhere* — it occupies bytes, real physical bytes, and the number of bytes decides what it can hold. This lesson is about widths, and it is the single most load-bearing concept in the entire course. Hardware security work is constant width-thinking: an address is 32 bits here, 64 there; a register field is 3 bits wide; a flash page is 256 bytes and overflowing it corrupts its neighbor.
+
+## int is a promise nobody signed
+
+The C standard makes a guarantee about \`int\` so vague it is nearly useless: *at least 16 bits*. On your laptop it is probably 32; on a small microcontroller it might be 16. Code that assumes more than the standard promises is code that works on your desk and fails on somebody's target — the exact genre of surprise this academy exists to kill. [[1]]
+
+The fix is \`<stdint.h>\`, the fixed-width types, and they should be your default vocabulary in every program you write from today forward:
+
+::widget bitfield::
+
+- \`uint8_t\` / \`int8_t\` — exactly 8 bits, unsigned or signed
+- \`uint16_t\` / \`int16_t\` — exactly 16 bits
+- \`uint32_t\` / \`int32_t\` — exactly 32 bits
+- \`uint64_t\` / \`int64_t\` — exactly 64 bits
+
+When you read a datasheet — and you have already read a real one, the W25Q128JV — every register, every address, every page size is stated in bits and bytes. The datasheet speaks stdint. Meeting the hardware halfway by writing your code in the same widths is not style; it is the contract that keeps your shifts, your masks, and your struct layouts aligned with the silicon.
+
+## Hex is the native language
+
+You already met hex in the low-byte drill context, and now we make it formal. One hex digit = exactly 4 bits = one *nibble*. Two hex digits = one byte. This is why hardware people think in hex: it is binary with better handwriting. \`0xFF\` is eight 1-bits. \`0x10\` is 16, and the fact that it does not look like ten is *good* — it reminds you this is bit-pattern 00010000, not a count. Datasheets, memory dumps, and protocol captures all speak hex; fluency is assumed from here forward. [[2]]
+
+## The mask: your first real tool
+
+To keep only the low byte of a wider value: AND it with \`0xFF\`.
+
+\`\`\`c
+uint32_t value = 0xDEADBEEF;
+uint8_t  low   = value & 0xFFu;      /* 0xEF — everything above bit 7 wiped */
+\`\`\`
+
+Why does AND do that? Write both in binary and AND them column by column: any bit AND 0 is 0 (gone), any bit AND 1 is itself (kept). \`0xFF\` is eight "keep" switches and, above bit 7, implicit infinitely many "kill" switches. Masking is not an advanced trick — it is the load-bearing operation of register manipulation, protocol parsing, and every exploit technique that manipulates packed fields. You will perform it thousands of times.
+
+::widget drill-c-types-1::
+
+## Signed, unsigned, and the trap between them
+
+A byte holds 256 patterns. What the patterns *mean* is a signing convention: unsigned reads them as 0-255, signed uses two's complement and reads them as -128 to 127. The same bits, two interpretations — and C lets you flip between them with casts, silently, any time. \`0xFF\` as a \`uint8_t\` is 255. The same byte as an \`int8_t\` is -1. Nobody warns you at runtime; the bits do not change, only the reading. [[1]]
+
+This is why the sign-extend drill below is worth your fingers: converting a signed byte into a wider value must copy the sign upward (all the new high bits become copies of bit 7), or your -1 mysteriously becomes 255 and a comparison somewhere quietly fails.
+
+::widget drill-c-types-2::
+
+When in doubt, be explicit. Signedness mismatches are a top-tier source of real vulnerabilities — the comparison \`if (byte == 0xFF)\` is famously never true when \`byte\` is a signed char that can only reach 127, and whole CVE families descend from that one-line genre of mistake.`,
+    },
+    {
+      id: "c-03",
+      title: "Control flow: if, switch, while — and what the hardware wants",
+      minutes: 28,
+      summary:
+        "Branches and loops with bench discipline: switch as a jump table, the loop that reads hardware until it is ready, and how the while loop becomes a busy-wait.",
+      sources: ["knr-c", "cppreference"],
+      body: `Every program so far has run straight downhill. Real programs decide, retry, and repeat — and on a microcontroller, control flow patterns are *physical*: loops become busy-waits, branches become timing. This lesson is standard C control flow, taught with one eye on the metal.
+
+## if, and the comparison that lies
+
+\`\`\`c
+if (status & 0x02) {
+    /* bit 1 of the status register is set */
+}
+\`\`\`
+
+Notice what that condition does NOT say: it does not compare to 1. \`status & 0x02\` yields the masked bits themselves (here, either 0x02 or 0), and any nonzero value is true in C. Testing a *bit* is mask-and-truthiness, the idiom you will type forever — \`status & mask\` inside the if, the result used as the condition. Comparing \`== 1\` is a classic beginner bug, because the masked result is 2, not 1. [[1]]
+
+## switch: the branch that scales
+
+\`\`\`c
+switch (opcode & 0x0F) {
+    case 0x0: handle_nop(); break;
+    case 0x1: handle_load(); break;
+    default:   handle_bad_opcode(opcode);
+}
+\`\`\`
+
+The C teacher's warning is real — forgetting \`break\` falls through to the next case — but the hardware framing is richer: a dense switch is often compiled into a *jump table*, a lookup of jump targets indexed by the value, one memory access to dispatch anywhere. That is why command parsers, opcode dispatchers, and UART protocol handlers are written as switches, and it foreshadows your assembly lessons, where the same pattern appears as a computed jump.
+
+::widget match::
+
+## while: the loop that watches hardware
+
+The single most idiomatic embedded loop in existence polls a status bit until the hardware is ready:
+
+\`\`\`c
+while (!(UART_STATUS & TX_READY)) {
+    /* spin — the transmitter is busy */
+}
+\`\`\`
+
+The hardware sets a bit when it can accept another byte; your code spins reading it. This *busy-wait* is simple, correct, and profligate — it burns CPU doing nothing, which is fine here, fatal there. Later courses treat these loops as attack surface (timing!), but today, learn the shape: read-status, mask, invert, loop. It appears in datasheets' pseudocode almost verbatim. [[2]]
+
+\`\`\`c
+for (uint32_t i = 0; i < page_size; i += 4) {
+    flash_word_program(addr + i, data);
+}
+\`\`\`
+
+And note the loop counter: \`uint32_t i\`, because indexes and addresses are the same species — unsigned. The signed \`int i\` habit causes real trouble at the 2-gigabyte boundary, and signed overflow is *undefined behavior* in C: the compiler is entitled to do anything, including delete your loop. Unsigned overflow, by contrast, is defined and wraps — one of the quiet reasons systems code prefers unsigned. [[1]]
+
+::widget drill-c-control-1::
+
+## Truthiness tables
+
+Memorize what C counts as false: zero, in every costume — \`0\`, \`0.0\`, \`'\\0'\`, a null pointer. Everything else is true, including negative numbers. Combined with masks, you get the compact register idiom above; combined with pointers, you get the C world's most common loop condition: the null-terminated pattern, which strings use and which Lesson 9 dissects on the bench.`,
+    },
+    {
+      id: "c-04",
+      title: "Functions, prototypes, and the stack frame",
+      minutes: 32,
+      summary:
+        "How a call actually works: frame layout, locals living and dying, why prototypes exist, and the calling-convention handshake the ABI dictates.",
+      sources: ["knr-c", "cppreference"],
+      body: `You finished C I with functions as your ceiling. This lesson lifts it: not the syntax — you know that — but what a call *is* on the machine, because hardware security lives in that layer. Vulnerabilities like stack overflows are functions-as-machinery gone wrong.
+
+## The prototype as a promise
+
+\`\`\`c
+uint16_t pack_flags(uint8_t enable, uint8_t mode, uint8_t trigger);
+\`\`\`
+
+A prototype declares a promise before the definition arrives: here is the argument count and the return type. Before C99, C famously *guaranteed* nothing — calling an undeclared function assumed \`int\` returns, and chaos followed silently. Modern compilers warn (and newer standards forbid), but the *reason* prototypes exist is the ABI — the calling convention that says: arguments go in registers r0-r3 in order, then the stack; the return value comes back in r0; caller cleans up. Both sides must agree, or the function call is two programs shouting past each other. [[1]]
+
+## The stack frame, lived
+
+When \`main\` calls \`read_sensor(port)\`, the machine:
+
+1. Places the argument where the ABI says it goes (a register, usually).
+2. Pushes the *return address* — the memory location to resume at.
+3. Moves the stack pointer down to make room and lays out the frame: saved registers, the return address bookkeeping, and your *local* variables.
+
+Locals are the frame's tenants — they exist because the stack pointer moved, and when the function returns, the pointer moves back and they are gone. Not freed politely: *abandoned*. The memory still holds their bytes; nothing marks them invalid. Dereference a pointer to a dead local and you read whatever moved in since. The compiler helps you only if you ask nicely (\`-Wall\`), and not always even then.
+
+\`\`\`c
+uint8_t *dangerous(void) {
+    uint8_t local = 0xAA;
+    return &local;      /* returns an address into a dead frame */
+}
+\`\`\`
+
+Every stack-smashing exploit in history is a variation on "too much data written into the frame's local area" — overflowing a local buffer backward toward that saved return address, so that when the function returns, the CPU resumes into attacker bytes. You will perform a controlled version of exactly this in the exploitation units later. Today: know the frame, know the return address lives there, know locals are mortal. [[2]]
+
+::widget ask::
+
+## Passing by value, always
+
+C has exactly one argument rule: *copy*. \`void tweak(uint8_t x)\` receives a copy; changing it changes nothing upstream. To let a function affect your data, you pass the *address* of it — which is the entire motivation for pointers, next lesson's subject, and the reason C programs are full of the \`&\` operator at call sites.
+
+\`\`\`c
+void set_low_byte(uint32_t *word, uint8_t byte) {
+    *word = (*word & ~0xFFu) | byte;
+}
+\`\`\`
+
+Read that function slowly — it is tomorrow's whole lesson compressed to three lines. \`word\` is not a number, it is the *address of* a number. \`*word\` follows the address to the number itself. The function writes through the address: caller's variable changed, no copy made. And notice the register idiom: clear the low byte with \`~0xFFu\` (the inverse mask), set the new one with OR.
+
+::widget drill-c-functions-1::
+
+## Scope, lifetime, and where things live
+
+Three storage classes matter on the bench: *locals* (stack frame, die at return), *globals and statics* (fixed address, live for the program's whole run, initialized data lives in the binary), and *heap* (claimed with malloc, Lesson 11's subject). In embedded work, globals at fixed addresses are the norm — the linker assigns them real, inspectable locations you can find in the .map file, and hardware registers themselves are just globals at magic addresses. The frame-versus-global distinction also drives the attack: locals are corruptible by overflow, globals are visible to any code that names them, and both have torn real firmware apart. [[1]]`,
+    },
+  ],
+};

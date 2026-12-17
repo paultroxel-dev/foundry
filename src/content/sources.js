@@ -485,6 +485,8 @@ export const SOURCES = {
   "sp800-40": { author: "National Institute of Standards and Technology", title: "Guide to Enterprise Patch Management Planning", edition: "SP 800-40 Rev. 4", publisher: "NIST", year: 2023, kind: "standard" },
   "fido2": { author: "FIDO Alliance", title: "FIDO2 and WebAuthn specifications", publisher: "FIDO Alliance", year: 2024, url: "https://fidoalliance.org/specifications/", kind: "standard" },
   "nfc-forum": { author: "NFC Forum", title: "NFC specifications and security overview", publisher: "NFC Forum", year: 2024, url: "https://nfc-forum.org/", kind: "web" },
+  "cppreference": { author: "cppreference.com", title: "C reference", publisher: "cppreference.com", year: 2026, url: "https://en.cppreference.com/w/c", kind: "web", note: "The maintained online C reference: every function, type and macro, with standard-version annotations." },
+  "gcc-docs": { author: "Free Software Foundation", title: "GCC online documentation", publisher: "GNU Project", year: 2026, url: "https://gcc.gnu.org/onlinedocs/", kind: "web", note: "The compiler's own manual: option flags, extensions, and the internals documents." },
   "tlcl": {
     author: "Shotts, W.",
     title: "The Linux Command Line",

@@ -3,6 +3,7 @@ import circuits from "./circuits";
 import cfw from "./cfw";
 import logic from "./logic";
 import linuxcli from "./linuxcli";
+import c from "./c";
 import surface from "./surface";
 import firmware from "./firmware";
 import sidechannel from "./sidechannel";
@@ -41,6 +42,12 @@ export const TRACKS = [
     accent: "violet",
   },
   {
+    id: "programming",
+    label: "Programming",
+    blurb: "Languages the metal understands.",
+    accent: "mint",
+  },
+  {
     id: "craft",
     label: "Craft",
     blurb: "The tools that change how the work gets done.",
@@ -50,6 +57,7 @@ export const TRACKS = [
 
 export const COURSES = [
   signals,
+  c,
   circuits,
   cfw,
   logic,

@@ -9,6 +9,70 @@ export const C_TRACK = {
   level: "after python",
   modules: [
     {
+      id: "c-toolchain",
+      title: "First contact: the toolchain",
+      use: "Before any hardware security work: prove you can read input, transform it, and print output exactly as specified. Graders are unforgiving in exactly the way flashes and testers are.",
+      intro: {
+        text: "Warmups for the freshly-poured C course (c-01..c-04). Each is small on purpose: one skill, one submission, one green check.",
+        fields: [
+          {
+            q: "Why does `printf` return a value we ignore?",
+            options: ["Convenience for scripts: characters printed", "Legacy; always zero", "It signals compilation success"],
+            answer: 0,
+            why: "Return values are for the caller to check. Most C library functions return a status, and most programmers ignore it — a theme with security consequences.",
+          },
+        ],
+      },
+      exercises: [
+        {
+          id: "c-toolchain-1",
+          title: "Exit code zero",
+          difficulty: "warmup",
+          prompt: "Print the line `ready\n` and exit with status zero. Nothing else — no trailing spaces, no extra newline.",
+          io: "in: (none) \u00b7 out: `ready\n`",
+          starter: C_HEADER + '    /* print ready on its own line, then return success */\n    return 0;\n}\n',
+          tests: [
+            { stdin: "", expected: "ready\n" },
+          ],
+          hints: ["One line: `printf(\"ready\\n\");` \u2014 the `\\n` is part of the output."],
+          solution:
+            '#include <stdio.h>\n#include <stdint.h>\n\nint main(void) {\n    printf("ready\\n");\n    return 0;\n}\n',
+        },
+        {
+          id: "c-control-1",
+          title: "High nibble, low nibble",
+          difficulty: "warmup",
+          prompt: "Read one byte in hex and print its two nibbles separated by a space, high first.",
+          io: "in: `ab` \u00b7 out: `a b\n`",
+          starter: C_HEADER + '    uint32_t value = 0;\n    if (scanf("%x", &value) != 1) return 1;\n    /* split into nibbles and print: high, space, low */\n    return 0;\n}\n',
+          tests: [
+            { stdin: "ab\n", expected: "a b\n" },
+            { stdin: "3c\n", expected: "3 c\n" },
+          ],
+          hints: ["High nibble: `(value >> 4) & 0xF`. Low nibble: `value & 0xF`.", "One printf can print both: `printf(\"%x %x\\n\", hi, lo)`."],
+          solution:
+            '#include <stdio.h>\n#include <stdint.h>\n\nint main(void) {\n    uint32_t value = 0;\n    if (scanf("%x", &value) != 1) return 1;\n    printf("%x %x\\n", (value >> 4) & 0xF, value & 0xF);\n    return 0;\n}\n',
+        },
+        {
+          id: "c-functions-1",
+          title: "Pack three flags into one byte",
+          difficulty: "warmup",
+          prompt: "Write a function `uint8_t pack_flags(uint8_t enable, uint8_t mode, uint8_t trigger)` that returns a byte with: enable in bit 0, mode in bits 1-2, trigger in bit 3, everything else zero. Then read three hex values (enable 0/1, mode 0-3, trigger 0/1) and print the packed byte as two hex digits.",
+          io: "in: `1 2 1` \u00b7 out: `0d\n`",
+          starter:
+            '#include <stdio.h>\n#include <stdint.h>\n\nuint8_t pack_flags(uint8_t enable, uint8_t mode, uint8_t trigger) {\n    /* shift each field into place and OR them together */\n    return 0;\n}\n\nint main(void) {\n    uint32_t enable = 0, mode = 0, trigger = 0;\n    if (scanf("%x %x %x", &enable, &mode, &trigger) != 3) return 1;\n    printf("%02x\\n", pack_flags(enable, mode, trigger));\n    return 0;\n}\n',
+          tests: [
+            { stdin: "1 2 1\n", expected: "0d\n" },
+            { stdin: "0 3 0\n", expected: "06\n" },
+            { stdin: "1 0 1\n", expected: "09\n" },
+          ],
+          hints: ["Bit 0 alone is `enable & 1`.", "Mode shifted left by one: `(mode & 3) << 1`. Trigger: `(trigger & 1) << 3`.", "OR the three pieces together."],
+          solution:
+            '#include <stdio.h>\n#include <stdint.h>\n\nuint8_t pack_flags(uint8_t enable, uint8_t mode, uint8_t trigger) {\n    return (uint8_t)((enable & 1) | ((mode & 3) << 1) | ((trigger & 1) << 3));\n}\n\nint main(void) {\n    uint32_t enable = 0, mode = 0, trigger = 0;\n    if (scanf("%x %x %x", &enable, &mode, &trigger) != 3) return 1;\n    printf("%02x\\n", pack_flags(enable, mode, trigger));\n    return 0;\n}\n',
+        },
+      ],
+    },
+    {
       id: "c-types",
       title: "Types, width and printf",
       summary: "Why the width is part of the type, and why the format specifier is not decoration.",

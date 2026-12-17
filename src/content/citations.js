@@ -21,6 +21,11 @@ const RULES = [
     ids: ["tlcl", "man-pages", "pop-os"],
   },
   {
+    match: /\bgcc\b|preprocess|linker|stack frame|stdint|uint32|int8_t|\bmemcpy\b|\bmalloc\b|pointers,|\.s file|compile,|assembly for/i,
+    ids: ["knr-c", "cppreference", "gcc-docs"],
+  },
+
+  {
     match: /\bAI\b|\bLLM\b|prompt injection|language model|retrieval|embedding|quantiz|hallucinat|token budget/i,
     ids: ["vaswani-attention", "owasp-llm", "nist-genai-profile"],
   },
