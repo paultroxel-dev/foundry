@@ -561,5 +561,65 @@ The register idiom has two directions, and you will run both: pack three named f
 ::widget drill-c-structs-2::
 `,
     },
+    {
+      id: "c-09",
+      title: "Strings: the terminator convention",
+      minutes: 25,
+      sources: ["kNR — *The C Programming Language*, Kernighan & Ritchie", "cppreference — c_string/strchr.html"],
+      body: `Three tools ago you learned that a C string is a convention, not a type. Now it gets dangerous: the functions that consume strings assume the convention holds — and on a device, a missing terminator is not a cosmetic bug, it is the moment a buffer walk reads past its allocation and into whatever lives next. Firmware triage lives in exactly this gap.
+
+## The terminator is part of the deal
+
+\`\`\`c
+char msg[8] = {'B','O','O','T','\\0'};
+\`\`\`
+
+A "string" is a char array whose content runs until the first 0 byte. \`strlen\` counts the bytes before the terminator and never includes it — and it cannot check anything, because it has no length parameter: given a pointer, it walks until it finds a zero or falls off the world. Every string function in the standard library has this shape: **no length parameter, trust in the terminator**. [[1]]
+
+::widget ask::
+
+## The walk, made manual
+
+Before you trust \`strlen\`, write it yourself once — the loop is the whole concept:
+
+\`\`\`c
+size_t my_strlen(const char *s) {
+    size_t n = 0;
+    while (s[n] != '\\0') n++;
+    return n;
+}
+\`\`\`
+
+Index, compare, increment — stop at the terminator. This exact loop is what \`strlen\` does, what a firmware strings utility does when dumping a flash image, and what an attacker hopes you did NOT bound when the input is hostile. Note what the loop never has: an upper limit. The bound has to come from somewhere else, and on the bench it comes from *you*.
+
+## Finding bytes: strchr and the NULL verdict
+
+The other half of the doctrine is the callback pattern: a lookup that can fail must have a way to say "not found." C spells failure with a pointer:
+
+\`\`\`c
+const char *fw = "nRF52840-QIAA";
+const char *dash = strchr(fw, '-');   /* offset 8 */
+if (dash == NULL) { /* not found — handle it */ }
+\`\`\`
+
+\`strchr\` returns a pointer INTO the string on success — offset by subtraction, c-07's pointer math again — or \`NULL\` when the byte is absent. The rule that saves you on real devices: **check before you subtract**. A NULL minus anything is undefined behavior; the crash lands far from the cause. Bench example: part-number parsing that probes for a separating dash before trusting the suffix is exactly one \`strchr\` + NULL check, and the same shape guards every "search the serial output for the prompt character" loop you will ever write. [[2]]
+
+::widget match::
+
+## memcmp: comparing lengths you know
+
+For bytes whose length you KNOW — a fixed signature, a protocol header — \`memcmp(a, b, n)\` compares n bytes and returns zero when equal. It does not stop at terminators; it compares raw memory, exactly the tool for scanning a dumped flash image for the magic bytes from c-07. The pairing to internalize: **strings terminate, protocols carry lengths**. The \`%2x\` hex-record walkers you will meet in c-12's parser drills are length-known comparisons, and every single one of them gets \`memcmp\`, never \`strcmp\`.
+
+## The security frame: terminator as attack surface
+
+Here is the fact that turns this from a C lesson into a hardware-security lens: the terminating zero is the only boundary most string code believes in. Overflow a device's string buffer with input that lacks a zero, and the walk continues past the buffer's end, reading adjacent RAM — serial numbers, keys, whatever sits nearby. Null-byte termination is why firmware extraction tools flag string tables in dumped images, why \`safe_strncpy\`-style helpers exist in embedded codebases, and why "sanitize input" on a microcontroller is mostly "guarantee a terminator and a bound, in that order."
+
+Two directions now: count the bytes yourself, then hunt a single one and handle absence like a professional.
+
+::widget drill-c-strings-1::
+
+::widget drill-c-strings-2::
+`,
+    },
   ],
 };
