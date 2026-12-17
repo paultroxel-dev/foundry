@@ -73,6 +73,52 @@ export const C_TRACK = {
       ],
     },
     {
+      id: "c-pointers-intro",
+      title: "Pointers: hold an address, write through it",
+      summary: "A pointer is a variable whose value is an address. Ampersand asks where, star follows back.",
+      teach: {
+        lead: "A pointer stores an address. & yields the address of a variable; * follows a pointer back to the value it points at. Together they let a function write the CALLER'S variable — the out-parameter pattern every driver uses.",
+        points: [
+          "`uint32_t *addr = &sensor;` — addr now holds the address of sensor.",
+          "`*addr` reads (or writes) the value AT that address.",
+          "`uint32_t *a, b;` makes a a pointer and b a plain number — one declaration per line.",
+          "Dereference NULL and you crash politely; dereference garbage and you corrupt silently.",
+        ],
+        example: {
+          caption: "Swap two variables through their addresses",
+          stdin: "",
+          expected: "a = 0x42, b = 0xff\n",
+          code:
+            '#include <stdio.h>\n#include <stdint.h>\n\nvoid swap(uint32_t *a, uint32_t *b) {\n    uint32_t t = *a;\n    *a = *b;\n    *b = t;\n}\n\nint main(void) {\n    uint32_t a = 0xFF, b = 0x42;\n    swap(&a, &b);\n    printf("a = 0x%x, b = 0x%x\\n", a, b);\n    return 0;\n}\n',
+        },
+        gotcha: "A swap through pointers swaps the contents of the two houses, not the addresses — after the call the caller sees new values, but the addresses never moved.",
+        check: {
+          q: "What does `*p = 5;` do when p holds the address of the caller's variable x?",
+          options: ["Writes 5 into x itself", "Changes p to 5", "Creates a new variable", "Nothing without a return"],
+          answer: 0,
+          why: "Dereference-then-assign writes through the address to the pointed-at storage.",
+        },
+      },
+      exercises: [
+        {
+          id: "c-pointers-warmup",
+          title: "Swap two values through pointers",
+          difficulty: "warmup",
+          prompt: "Read two hex values. Write a function `void swap(uint32_t *a, uint32_t *b)` and use it to swap the two values. Print them as two lowercase hex digits each, lowest first, separated by a space.",
+          io: "in: `ff 42` · out: `42 ff`",
+          starter:
+            '#include <stdio.h>\n#include <stdint.h>\n\nvoid swap(uint32_t *a, uint32_t *b) {\n    /* swap the two values through the pointers */\n}\n\nint main(void) {\n    uint32_t a = 0, b = 0;\n    if (scanf("%x %x", &a, &b) != 2) return 1;\n    swap(&a, &b);\n    printf("%02x %02x\\n", a, b);\n    return 0;\n}\n',
+          tests: [
+            { stdin: "ff 42\n", expected: "42 ff\n" },
+            { stdin: "01 fe\n", expected: "fe 01\n" },
+          ],
+          hints: ["Three dereferences and a temporary: `uint32_t t = *a; *a = *b; *b = t;`", "Call it with the ADDRESSES: `swap(&a, &b);` — the ampersand is the whole point."],
+          solution:
+            '#include <stdio.h>\n#include <stdint.h>\n\nvoid swap(uint32_t *a, uint32_t *b) {\n    uint32_t t = *a;\n    *a = *b;\n    *b = t;\n}\n\nint main(void) {\n    uint32_t a = 0, b = 0;\n    if (scanf("%x %x", &a, &b) != 2) return 1;\n    swap(&a, &b);\n    printf("%02x %02x\\n", a, b);\n    return 0;\n}\n',
+        },
+      ],
+    },
+    {
       id: "c-arrays",
       title: "Arrays: fill, walk, and sum",
       summary: "Contiguous bytes, indexing as arithmetic, and the loop that walks them.",

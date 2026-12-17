@@ -309,5 +309,79 @@ No malloc yet (that is Lesson 11) — a fixed-size array on the frame, walked by
 
 \`uint8_t buf[4] = {0};\` zeros all four bytes. Omit the initializer and the contents are **whatever was there before** — the stack never wipes itself between uses, and leftover bytes from a previous call are a genuine leak vector: a previous function's locals could still be readable in your uninitialized buffer. On the bench, "uninitialized buffer" has literally shipped other people's secrets to attackers. Initialize or be deliberate about not. [[2]]`, 
     },
+    {
+      id: "c-06",
+      title: "Pointers: addresses you can hold",
+      minutes: 35,
+      summary:
+        "The ampersand gives an address, the star follows one back — and the c-04 mystery function finally makes sense. Out-parameters, NULL, and how firmware pokes hardware registers.",
+      sources: ["knr-c", "cppreference", "gcc-docs"],
+      body: `Lesson 4 left you a promise: \`set_low_byte(&word, byte)\` works because \`word\` is not a number, it is the address of a number. Today the promise matures into the full idea. A pointer is a variable whose *value* is an address. That is all. Every strange thing pointers do is that one sentence wearing a costume.
+
+## The two operators, and their dance
+
+\`&\` (ampersand) asks "where do you live?" — it yields the *address of* a variable. \`*\` (star, in front of a pointer) asks "what lives at this address?" — it *dereferences*, following the address back to the value. They are inverse operations:
+
+\`\`\`c
+uint32_t sensor = 0xABCD;
+uint32_t *addr = &sensor;      /* addr holds the ADDRESS of sensor */
+uint32_t again = *addr;        /* follow the address back: again == 0xABCD */
+printf("%x\\n", again);         /* prints abcd */
+\`\`\`
+
+The declaration line deserves slow reading, right to left, the C way: \`uint32_t *addr\` says "\`addr\` is a pointer (\`*\`), and what it points at is a \`uint32_t\`". The star belongs to the *name*, not the type — declare two pointers and the classic mistake writes \`uint32_t *a, b;\` where only \`a\` is a pointer and \`b\` is an ordinary number. One declaration per line, forever. [[1]]
+
+::widget ask::
+
+## NULL: the address that means "nowhere"
+
+A pointer can hold a distinguished non-address, \`NULL\`, and every pointer you create should either hold a real address or \`NULL\` — never random junk. The check \`if (p == NULL)\` before dereferencing is the seatbelt. Functions that search often return \`NULL\` for "not found" (\`strchr\` does), and dereferencing a NULL pointer is the classic crash the OS reports as a segmentation fault — you will do it this week; everyone does. What you must never do is dereference a *garbage* pointer: NULL crashes politely, garbage corrupts silently. [[2]]
+
+## Out-parameters: how a function writes YOUR variable
+
+C copies arguments — c-04's iron law. So how does a function modify a caller's variable? It can't reach the variable itself, but it CAN receive a copy of its *address* and write through it:
+
+\`\`\`c
+void set_low_byte(uint32_t *word, uint8_t byte) {
+    *word = (*word & ~0xFFu) | byte;
+}
+
+uint32_t config = 0x123456FF;
+set_low_byte(&config, 0x42);
+/* now config == 0x12345642 — the CALLER's variable, modified */
+\`\`\`
+
+Read the call site slowly: \`&config\` hands over the address; inside, \`*word\` follows that address back to the caller's storage. Note also the C idiom: pointer parameters are named for what they point at (\`word\`, not \`ptr_to_word\`) — the \`*\` in the parameter carries the pointer-ness. Output-parameters are everywhere in systems code: \`recv(fd, buf, len, &flags)\`, every \`errno\`-style API, and half of every driver you will ever read. A pointer parameter whose name ends in \`_out\` or whose docs say "written on success" is this exact pattern.
+
+## The map so far — and why firmware people love this
+
+Here is the fact that makes pointers *click* for the bench: to hardware folks, an address is not an abstraction. The peripheral registers of your chip genuinely live at fixed, published addresses — the datasheet TELLS you the GPIO output register is at \`0x40020014\`. Touching that register, from C, is literally this:
+
+\`\`\`c
+volatile uint32_t *gpio_out = (volatile uint32_t *)0x40020014u;
+*gpio_out |= 1u << 5;         /* set pin 5 high — the LED lights up */
+\`\`\`
+
+One cast, one dereference, and a physical pin changes voltage. Every driver you will ever read, every datasheet register table you will ever use, and every memory-mapped peripheral in the firmware course is THIS LESSON. The pointer is not a C feature; it is the machine's native language, and C barely translates. [[3]]
+
+::widget bitfield::
+
+## Write through a pointer, then prove it
+
+Now the drill: read two hex values, swap them *through pointers* — the canonical pointer exercise. No globals, no arrays: two locals, one swap function taking two addresses.
+
+\`\`\`c
+void swap(uint32_t *a, uint32_t *b) {
+    uint32_t t = *a;
+    *a = *b;
+    *b = t;
+}
+\`\`\`
+
+Three dereferences, four lines, the entire idea. Trace it with a pencil on real addresses: \`a\` holds 0x2000_0010, \`b\` holds 0x2000_0014, and the values hop between the two houses via the temporary. When you can swap through pointers without thinking, pointers are yours.
+
+::widget drill-c-pointers-warmup::
+`,
+    },
   ],
 };
