@@ -29,7 +29,7 @@ export default function LessonBody({ body, lessonId, subjectId }) {
         if (p.type === "widget") {
           const Widget = getWidget(p.name);
           if (!Widget) return null;
-          return <Widget key={`w-${p.name}-${i}`} />;
+          return <Widget key={`w-${p.name}-${i}`} name={p.name} />;
         }
         if (!p.text.trim()) return null;
         return <Markdown key={`md-${i}`}>{p.text}</Markdown>;

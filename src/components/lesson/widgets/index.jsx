@@ -38,6 +38,12 @@ export const WIDGETS = {
   "resume-grader": ResumeGrader,
 };
 
+
+import Drill from "./Drill";
+import Ladder from "./Ladder";
+
 export function getWidget(name) {
+  if (typeof name === "string" && name.startsWith("drill-")) return Drill;
+  if (typeof name === "string" && name.startsWith("ladder-")) return Ladder;
   return WIDGETS[name] || null;
 }
