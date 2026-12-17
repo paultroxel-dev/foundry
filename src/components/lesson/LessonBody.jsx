@@ -3,7 +3,7 @@ import Markdown from "@/components/Markdown";
 import { getWidget } from "./widgets";
 import { lessonWidgets } from "@/content/lesson-widgets";
 
-const DIRECTIVE = /^::widget\s+([a-z0-9-]+)::$/gm;
+const DIRECTIVE = /^::widget\s+([a-z0-9-:,]+)::$/gm;
 
 function split(body) {
   const parts = [];

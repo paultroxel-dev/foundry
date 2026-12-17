@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 export function toSpeechText(md) {
   return String(md || "")
     .replace(/```[\s\S]*?```/g, " . code block . ")
-    .replace(/^::widget\s+[a-z0-9-]+::$/gm, " . interactive figure . ")
+    .replace(/^::widget\s+[a-z0-9-:,]+::$/gm, " . interactive figure . ")
     .replace(/\[\[(\d+)\]\]/g, "")
     .replace(/`([^`]+)`/g, "$1")
     .replace(/^#{1,6}\s+/gm, "")

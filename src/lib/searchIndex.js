@@ -25,7 +25,7 @@ function plain(value) {
 function strip(value) {
   return plain(value)
     .replace(/```[\s\S]*?```/g, (block) => block.replace(/```\w*/g, " "))
-    .replace(/::widget\s+[a-z0-9-]+::/g, " ")
+    .replace(/::widget\s+[a-z0-9-:,]+::/g, " ")
     .replace(/\[\[(\d+)\]\]/g, " ")
     .replace(/[`*_>#|]/g, " ")
     .replace(/\s+/g, " ")
