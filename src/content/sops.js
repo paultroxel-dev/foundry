@@ -1434,6 +1434,73 @@ export const SOPS = [
     related: ["bench-toolkit"],
   },
   {
+    id: "esd-control",
+    tool: "ESD control setup",
+    variant: "Wrist strap, common-point bonding, and what each one actually does",
+    category: "bench",
+    difficulty: "Intro",
+    minutes: 10,
+    kit: [
+      "Wrist strap with cord resistor (typically 1 megohm)",
+      "Common-point ground cord or bench ground block",
+      "Dissipative mat for the work surface",
+    ],
+    purpose:
+      "Static charge kills MOS parts silently and retroactively - the failure shows up later as a mystery glitch. This setup keeps you and the bench at one shared potential so charge never has a reason to move fast.",
+    risk: "low",
+    riskNote:
+      "A wrist strap is charge control, not shock protection. It is not protective earth and does not substitute for electrical safety practices.",
+    steps: [
+      {
+        title: "Understand what the strap does and does not do",
+        detail:
+          "A wrist strap dissipates charge from your body through a current-limited path (the usual cord resistor is 1 megohm) and keeps you near ground or a shared potential. It does not remove static charge from insulators - plastic bags, styrofoam, and your sweater keep their charge no matter how well you are grounded.",
+        checkpoint: "You can say what the 1 megohm resistor is for: limiting current through you",
+      },
+      {
+        title: "Bond the bench to one common point",
+        detail:
+          "Tie the mat, the strap cord, and any bench conductors to a single common point, and reference that point to the equipment grounding conductor. Equipotential bonding intentionally connects conductors; it is not galvanic isolation, and an isolated conductor can still acquire charge. The equipment safety-ground path can carry fault current - its ESD role does not make it optional.",
+        checkpoint: "Mat, strap, and bench share one common point",
+      },
+      {
+        title: "Handle boards by the edges, parts in dissipative packaging",
+        detail:
+          "Touch a grounded point before picking up a board. Keep MOS parts in their conductive/dissipative packaging until the moment of use. Ordinary plastic and bubble wrap are insulators: they generate and hold charge, which is the opposite of what you want.",
+        checkpoint: "No MOS part resting on plain plastic",
+      },
+      {
+        title: "Keep the strap on while the case is open",
+        detail:
+          "The strap earns its keep during the exact window when you are reaching into a live or freshly-unpowered device. Dry days and synthetic clothing raise body charge; the strap is the constant, the humidity is the variable.",
+        checkpoint: "Strap worn for the whole board-touching session",
+      },
+    ],
+    failures: [
+      {
+        symptom: "A part dies days after a successful bench session",
+        cause: "Latent ESD damage - the zap happened at handling time, not at failure time.",
+        fix: "Assume handling was the event; tighten strap discipline and mat bonding before blaming the part.",
+      },
+      {
+        symptom: "Intermittent glitches during capture or rework",
+        cause: "A strap cord flaked open, or the mat lifted off the common point, so you floated.",
+        fix: "Continuity-check the cord end to the common point; a broken resistor lead is the classic fault.",
+      },
+      {
+        symptom: "Charged plastic still snaps and clings despite the strap",
+        cause: "The strap never controlled insulators. It only controls you.",
+        fix: "Move parts on dissipative trays; ionize or humidify if the environment demands it.",
+      },
+    ],
+    safety: [
+      "A wrist strap is not protective earth and never substitutes for shock precautions.",
+      "Do not defeat or bypass the cord resistor; it limits current through your body.",
+      "Keep the common-point bond separate from any fault-current path you are testing.",
+    ],
+    related: ["bench-toolkit", "thermal-imaging"],
+  },
+  {
     id: "bga-rework",
     tool: "Hot air station",
     variant: "Remove, reball and refit a BGA",
