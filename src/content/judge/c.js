@@ -728,5 +728,84 @@ export const C_TRACK = {
         },
       ],
     },
+    {
+      id: "c-recursion",
+      title: "Recursion: nested manifests",
+      summary: "A tree-walk on the same TLV shapes as the flat parser: base case, exact-fill, depth cap.",
+      teach: {
+        lead:
+          "A recursive function is a loop that can call itself on a smaller problem. The flat TLV walker becomes a tree-walker the moment a record's payload can be more records. The rules that keep it safe are the same ones from c-12, plus two new ones: exact-fill for nested payloads, and a depth cap because nesting depth is attacker input too.",
+        points: [
+          "Base case first: `n == 0` clean, `n < 2` a stub is a lie inside a payload.",
+          "One int cannot carry three truths: return the status, pass count and consumed through out-params.",
+          "Exact-fill: a dir's children must consume its payload exactly, or the structure is a lie.",
+          "Cap the depth: unbounded recursion is the tree's buffer overrun.",
+        ],
+        example: {
+          caption: "The nested walker on the lesson fixture (root dir, one child, one grandchild)",
+          stdin: "",
+          expected: "walk=1 count=2 eaten=11\n",
+          code: '#include <stdio.h>\n#include <stdint.h>\n\n#define MAX_DEPTH 8\n\nstatic int walk(const uint8_t *buf, size_t n, int depth, int *count, size_t *consumed) {\n    size_t eaten = 0;\n    while (n > 0) {\n        if (n < 2) return -1;\n        uint8_t len = buf[1];\n        if ((size_t)2 + len > n) return -1;\n        if (buf[0] == 0x01) (*count)++;\n        if (buf[0] == 0x10) {\n            if (depth >= MAX_DEPTH) return -1;\n            size_t inner = 0;\n            if (walk(buf + 2, len, depth + 1, count, &inner) < 0) return -1;\n            if (inner != len) return -1;\n        }\n        eaten += 2 + len;\n        buf += 2 + len;\n        n -= 2 + len;\n    }\n    *consumed = eaten;\n    return 1;\n}\n\nint main(void) {\n    const uint8_t m[] = {\n        0x10, 0x09,\n        0x01, 0x02, 0x05, 0x00,\n        0x10, 0x03,\n        0x01, 0x01, 0xAA,\n    };\n    int count = 0; size_t eaten = 0;\n    int r = walk(m, sizeof m, 0, &count, &eaten);\n    printf("walk=%d count=%d eaten=%zu\\n", r, count, eaten);\n    return 0;\n}\n',
+        },
+        gotcha:
+          "A trailing stub at the top level of a flat stream is silence (c-12); a stub INSIDE a directory's claimed payload is a lie. Same bytes, different meaning, decided by the contract that brought you there.",
+        check: {
+          q: "A directory record claims 8 payload bytes. Its children parse cleanly, consuming only 4. What is the verdict?",
+          options: [
+            "lie - the structure did not fill the claimed payload",
+            "silence - the rest is padding",
+            "clean - children that fit are enough",
+            "retry with a larger buffer",
+          ],
+          answer: 0,
+          why: "The dir asserted a length; the content did not back it. Exact-fill is the rule: eaten == len or it is a lie.",
+        },
+      },
+      exercises: [
+        {
+          id: "c-recursion-1",
+          title: "Recursive record count",
+          difficulty: "core",
+          prompt:
+            "Read a hex string of flat TLV records (type, length, payload...). Print the number of records, using a recursive function. A truncated trailing record is not counted (c-12 policy).",
+          io: "in: `0102aabb02017f` · out: `2`",
+          starter: '#include <stdio.h>\n#include <string.h>\n#include <stdint.h>\n\n/* count the TLV records in a flat stream, recursively */\nstatic size_t count_records(const uint8_t *buf, size_t n, size_t i) {\n    /* TODO: base case (no header fits), lie check, then 1 + recurse */\n    (void)buf; (void)n; (void)i;\n    return 0;\n}\n\nint main(void) {\n    char hex[512];\n    if (scanf("%511s", hex) != 1) return 1;\n    uint8_t buf[256];\n    size_t n = strlen(hex) / 2;\n    for (size_t i = 0; i < n; i++) {\n        unsigned byte = 0;\n        sscanf(hex + 2 * i, "%2x", &byte);\n        buf[i] = (uint8_t)byte;\n    }\n    printf("%zu\\n", count_records(buf, n, 0));\n    return 0;\n}\n',
+          tests: [
+            { stdin: "0102aabb02017f\n", expected: "2\n" },
+            { stdin: "0101aa0102bbcc\n", expected: "2\n" },
+            { stdin: "0101aa0201\n", expected: "1\n" },
+            { stdin: "01\n", expected: "0\n" },
+          ],
+          hints: [
+            "Base case: `i + 1 >= n` means no header fits -> 0. Lie check: `i + 2 + len > n` -> 0.",
+            "Then `return 1 + count_records(buf, n, i + 2 + len);` - the loop became the call.",
+          ],
+          solution: '#include <stdio.h>\n#include <string.h>\n#include <stdint.h>\n\n/* count TLV records, ignoring a truncated trailing record (c-12 policy) */\nstatic size_t count_records(const uint8_t *buf, size_t n, size_t i) {\n    if (i + 1 >= n) return 0;                 /* base: no header fits */\n    uint8_t len = buf[i + 1];\n    if (i + 2 + (size_t)len > n) return 0;    /* the lie: stop */\n    return 1 + count_records(buf, n, i + 2 + len);\n}\n\nint main(void) {\n    char hex[512];\n    if (scanf("%511s", hex) != 1) return 1;\n    uint8_t buf[256];\n    size_t n = strlen(hex) / 2;\n    for (size_t i = 0; i < n; i++) {\n        unsigned byte = 0;\n        sscanf(hex + 2 * i, "%2x", &byte);\n        buf[i] = (uint8_t)byte;\n    }\n    printf("%zu\\n", count_records(buf, n, 0));\n    return 0;\n}\n',
+        },
+        {
+          id: "c-recursion-2",
+          title: "Nested manifest count",
+          difficulty: "core",
+          prompt:
+            "Read a hex string of a NESTED manifest. T=0x01 records count; T=0x10 records are directories whose payload is their children (which may be directories too). Print the number of 0x01 records anywhere in the tree, or -1 if any structure is a lie (overrun, concat, or payload not filled exactly). Depth is capped at 8.",
+          io: "in: `0102aabb` · out: `1`",
+          starter: '#include <stdio.h>\n#include <string.h>\n#include <stdint.h>\n\n#define MAX_DEPTH 8\n\n/* count 0x01 records in a NESTED manifest.\n * 0x10 dir records carry children in their payload; recurse into them.\n * Children must fill the dir payload exactly - slack is a lie.\n * Return 1 clean / -1 lie; count and consumed via out-params. */\nstatic int walk(const uint8_t *buf, size_t n, int depth, int *count, size_t *consumed) {\n    /* TODO: loop records, recurse on 0x10 with exact-fill and depth cap */\n    (void)buf; (void)n; (void)depth; (void)count; (void)consumed;\n    return -1;\n}\n\nint main(void) {\n    char hex[1024];\n    if (scanf("%1023s", hex) != 1) return 1;\n    uint8_t buf[512];\n    size_t n = strlen(hex) / 2;\n    for (size_t i = 0; i < n; i++) {\n        unsigned byte = 0;\n        sscanf(hex + 2 * i, "%2x", &byte);\n        buf[i] = (uint8_t)byte;\n    }\n    int count = 0;\n    size_t eaten = 0;\n    if (walk(buf, n, 0, &count, &eaten) < 0) puts("-1");\n    else                                     printf("%d\\n", count);\n    return 0;\n}\n',
+          tests: [
+            { stdin: "0102aabb\n", expected: "1\n" },
+            { stdin: "010203030201AB10090102050010030101AA\n", expected: "3\n" },
+            { stdin: "10000102aabb\n", expected: "1\n" },
+            { stdin: "10140102050001\n", expected: "-1\n" },
+            { stdin: "10080102050001031100\n", expected: "-1\n" },
+            { stdin: "101410121010100e100c100a10081006100410021000\n", expected: "-1\n" },
+          ],
+          hints: [
+            "Status in the return value; count and consumed through out-params - one int cannot carry three truths.",
+            "After the recursive call on a dir: `if (inner != len) return -1;` - the exact-fill check.",
+            "Depth: `if (depth >= MAX_DEPTH) return -1;` before recursing.",
+          ],
+          solution: '#include <stdio.h>\n#include <string.h>\n#include <stdint.h>\n\n#define MAX_DEPTH 8\n\n/* Count 0x01 records in a nested manifest.\n * T=0x10 dir records carry children as their payload; recurse into them.\n * Children must fill the dir payload exactly - slack is a lie.\n * Status comes back as the return value; count and consumed go\n * through out-parameters, because one int cannot carry three truths. */\nstatic int walk(const uint8_t *buf, size_t n, int depth, int *count, size_t *consumed) {\n    size_t eaten = 0;\n    while (n > 0) {\n        if (n < 2) return -1;                    /* stub: unearned bytes */\n        uint8_t len = buf[1];\n        if ((size_t)2 + len > n) return -1;      /* the lie */\n        if (buf[0] == 0x01) (*count)++;\n        if (buf[0] == 0x10) {\n            if (depth >= MAX_DEPTH) return -1;   /* runaway nesting */\n            size_t inner_eaten = 0;\n            if (walk(buf + 2, len, depth + 1, count, &inner_eaten) < 0) return -1;\n            if (inner_eaten != len) return -1;   /* exact fill or no deal */\n        }\n        eaten += (size_t)2 + len;\n        buf += 2 + len;\n        n   -= 2 + len;\n    }\n    *consumed = eaten;\n    return 1;\n}\n\nint main(void) {\n    char hex[1024];\n    if (scanf("%1023s", hex) != 1) return 1;\n    uint8_t buf[512];\n    size_t n = strlen(hex) / 2;\n    for (size_t i = 0; i < n; i++) {\n        unsigned byte = 0;\n        sscanf(hex + 2 * i, "%2x", &byte);\n        buf[i] = (uint8_t)byte;\n    }\n    int count = 0;\n    size_t eaten = 0;\n    if (walk(buf, n, 0, &count, &eaten) < 0) puts("-1");\n    else                                     printf("%d\\n", count);\n    return 0;\n}\n',
+        },
+      ],
+    },
   ],
 };

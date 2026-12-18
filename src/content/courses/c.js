@@ -789,5 +789,72 @@ Twelve lessons, one climb: types gave you sizes, operators gave you arithmetic, 
 
 ::widget ladder-c:c-types-1,c-pointers-1,c-structs-2,c-parse-1::`
     },
+    {
+      id: "c-13",
+      title: "Recursion: walking a nested manifest",
+      minutes: 25,
+      sources: ["kNR — *The C Programming Language*, Kernighan & Ritchie", "cppreference — c/language/function.html"],
+      body: `The flat manifest walker you built in c-12 was a loop with a disciplined index — a straight line you could hold in one hand. Real update packages are not straight lines. A firmware bundle is a tree: a root directory record whose value is a list of children, where a child can itself be a directory with children of its own. When the data is a tree, the walk has to be a tree-walk. That means recursion — a function that calls itself with a smaller, well-formed version of the same problem — and the discipline to prove the call is actually smaller every time.
+
+## The two parts of every recursion
+
+Every recursive function is two things wearing one name. The **base case** is the question so small it can be answered without recursing: no bytes left, no header fits, the claim already checked. The **inductive case** shrinks the problem and trusts the answer: consume one record, hand the remainder (the rest of the buffer, one level up or one level down) to the same function.
+
+The old loop becomes the new skeleton almost word for word:
+
+\`\`\`c
+static int walk(const uint8_t *buf, size_t n, int *count) {
+    if (n == 0) return 1;                       /* base: nothing left */
+    if (n < 2) return -1;                       /* a stub with no payload: lie */
+    uint8_t len = buf[1];
+    if ((size_t)2 + len > n) return -1;         /* the c-12 lie check, again */
+    if (buf[0] == 0x01) (*count)++;             /* count it, then... */
+    return walk(buf + 2 + len, n - 2 - len, count);  /* ...shrink and recurse */
+}
+\`\`\`
+
+Compare it against c-12: the loop's \`i += 2 + len\` became the recursive call's argument, the loop condition \`i + 1 < n\` became the base case, and the bound check is unchanged because the attacker's length field does not care how it is consumed. **The loop is the unrolled recursion**; recursion is the compressed loop. Neither is more correct — the loop wins on stack cost, the recursion wins when the shape itself branches.[[1]]
+
+## The tree is where loops run out
+
+A directory record (type \`0x10\`) holds its children in its payload the same way every record holds its value: a byte count and that many bytes of content. But those content bytes are themselves a record stream, and any record in that stream may be another directory. There is no single loop that walks that shape — you need one loop per level, and you do not know how many levels there are. That is the moment recursion stops being a trick and becomes the only honest tool: the same walker applies to the child stream, called with the child's bytes and the depth counter incremented:
+
+\`\`\`c
+if (buf[0] == 0x10) {                       /* a directory: recurse on its value */
+    if (depth >= MAX_DEPTH) return -1;      /* runaway nesting is a lie */
+    size_t eaten = 0;
+    if (walk(buf + 2, len, depth + 1, count, &eaten) < 0) return -1;
+    if (eaten != len) return -1;            /* children must fill it exactly */
+}
+\`\`\`
+
+## One return value is not enough
+
+The lesson the fixture taught the hard way. A tree-walker needs to report **three** things: did the structure validate (status), how many hits were recorded, and how many bytes this level consumed (so the parent's exact-fill check can fire). A C function returns one value. The fix is the C idiom that separates them: return the **status** (-1 lie, 1 clean), and let the **count** and the **bytes eaten** leave through pointer out-params. One int cannot carry three truths; a status plus two out-params can. Notice that \`&eaten\` is exactly the pointer machinery from the pointers lesson, aimed at the walker's own bookkeeping instead of the attacker's buffer — the same tool, pointed inward.[[2]]
+
+## Exact-fill: where silence turns to a lie
+
+In c-12 a trailing stub was **silence** — fewer than two bytes left at the top of a flat stream is padding, not an assertion, so the walk simply ends. A stub **inside** a directory's claimed payload is a different animal: the directory asserted it had \`len\` bytes of children, and those bytes turned out not to be a clean record stream. That is not padding — that is a length claim the content did not back. **Exact-fill is the rule**: \`eaten == len\` or the structure is a lie. This is the same judgment call every firmware parser makes at every level — *where does silence end and a lie begin?* — and it is only answerable because the walk folds both into one status the caller can trust.
+
+## The cap: recursion depth is attacker input too
+
+A directory that contains itself — or a crafted bundle wrapped a million levels deep — will exhaust the stack and crash your parser before any length check completes. The depth counter with \`MAX_DEPTH\` is **not** a formality: nesting depth is attacker-controlled, and unbounded recursion is the tree's version of a buffer overrun. The cap turns "the parser died" into "the parser said no." That is the definition of a security control.
+
+::widget drill-c-recursion-1::
+
+::widget drill-c-recursion-2::
+
+## Where this bites
+
+A recursive parser with no depth cap and no exact-fill check reads the tree of whatever you hand it — and crashes or walks off the buffer on the first crafted bundle. This is the shape of a CVE that has shown up in real firmware loaders: a length field believed one level down. The fixture you just built is the whole discipline in miniature: shrink, check, trust the child.
+
+## The ladder
+
+The course-end ladder gains a rung: the walk you proved in c-12, made recursive on the same binary shapes. Clear it and the nested manifest is yours.
+
+::widget ladder-c:c-types-1,c-pointers-1,c-parse-1,c-recursion-1::
+`,
+    },
   ],
 };
+
