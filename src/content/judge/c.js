@@ -975,5 +975,91 @@ export const C_TRACK = {
         },
       ],
     },
+    {
+      id: "c-arg",
+      title: "Arguments: the command line is attacker input",
+      summary: "argc/argv as an attacker-controlled array, strict numeric parsing (digit scan before strtoul), and varargs as a contract (va_list sizing, printf format discipline).",
+      use: "The final rung of the C II bridge: how bytes and paths arrive when no test harness is holding your hand.",
+      teach: {
+        lead:
+          "argv is a char* array with a count, handed to main by whoever ran the program: no schema, no length field, whatever can be typed is what arrives. A number parsed from argv must be validated byte by byte before conversion, and a varargs function reads its arguments blind off a format string that is a contract, not a suggestion.",
+        points: [
+          "argc/argv are the array-of-pointers idea in a command line: argv[i] is a NUL-terminated string, argv[argc] is NULL.",
+          "argv[0] is a convention, not a guarantee: the caller chooses it. Do not pick safety-critical modes from it.",
+          "atoi returns 0 for garbage; strtoul is better but accepts whitespace, + and -. A strict byte-range check scans for digits first.",
+          "varargs: the format string is the contract, a va_list is consumed once (copy with va_copy to size then render), and there is no argc for \"...\".",
+          "printf(user_input) is a vulnerability class: the format string is itself attacker input when it comes from the caller.",
+        ],
+        example: {
+          caption: "Tokenize a stdin line into argv[], then validate argv[1] strictly: digit scan, range check",
+          stdin: "cmd 42\n",
+          expected: "argc = 2\nok 42\n",
+          code: '#include <stdio.h>\n#include <string.h>\n#include <stdlib.h>\n\n/* demo: tokenize a stdin line into argv[], then validate argv[1] strictly.\n * This is what a shell hands main() - here we build it by hand so the\n * exercise can run under the judge, where only stdin exists. */\nint main(void) {\n    char line[256];\n    if (!fgets(line, sizeof line, stdin)) return 0;\n    line[strcspn(line, "\\r\\n")] = \'\\0\';\n\n    char *argv[8];\n    int argc = 0;\n    char *p = line;\n    while (*p && argc < 8) {\n        while (*p == \' \') p++;\n        if (!*p) break;\n        argv[argc++] = p;\n        while (*p && *p != \' \') p++;\n        if (*p) *p++ = \'\\0\';\n    }\n    printf("argc = %d\\n", argc);\n    if (argc < 2) { puts("usage"); return 0; }\n\n    for (const char *q = argv[1]; *q; q++) {\n        if (*q < \'0\' || *q > \'9\') { puts("bad"); return 0; }\n    }\n    long v = strtol(argv[1], NULL, 10);\n    if (v > 255) puts("bad");\n    else         printf("ok %ld\\n", v);\n    return 0;\n}\n',
+        },
+        gotcha:
+          "strtoul accepts a leading minus sign and wraps the value around. \"-3\" becomes a huge positive number, so a range check passes a negative input. The digit scan rejects it before conversion.",
+        check: {
+          q: "A program does int n = atoi(argv[1]); and the user passes \"set 12x\". What does the program see, and what is the bug?",
+          options: [
+            "12 - atoi stops at the x, silently accepting a malformed argument",
+            "0 - atoi returns 0 for garbage, which may look like a valid default",
+            "12x - atoi returns a string pointer",
+            "an error code - atoi sets errno and returns -1",
+          ],
+          answer: 0,
+          why: "atoi parses leading digits and ignores the rest, so \"12x\" is 12 - the program proceeds with an argument the user did not intend. (atoi also returns 0 for pure garbage, conflating it with a genuine zero.) The digit scan rejects \"12x\" outright.",
+        },
+      },
+      exercises: [
+        {
+          id: "c-arg-1",
+          title: "Tokenize and validate the command line",
+          difficulty: "core",
+          prompt:
+            "A command line arrives on stdin, whitespace-separated. Token 0 is the program name; the rest are arguments. Tokenize into argv[] and validate argv[1] strictly: argc != 2 prints 'usage'; any non-digit byte in argv[1] prints 'bad'; a value above 255 prints 'bad'; otherwise print 'ok <value>'.",
+          io: "in: `set 42` · out: `ok 42`",
+          starter: '#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\n/* A command line arrives on stdin, whitespace-separated. Token 0 is the\n * program name (argv[0]); the rest are arguments. Tokenize it into argv[]\n * the way the shell would, then validate argv[1] strictly:\n *   argc != 2                     -> "usage"\n *   argv[1] has any non-digit      -> "bad"   (so -3, +5, 12x are all bad)\n *   value > 255                    -> "bad"\n *   otherwise                      -> "ok <value>"\n * Note: strtoul accepts a minus sign and wraps; the digit scan is what\n * stops that. A CLI argument is attacker input like any other byte. */\n\n#define MAX_ARGS 16\n\nint main(void) {\n    char line[2048];\n    if (!fgets(line, sizeof line, stdin)) return 0;\n\n    char *argv[MAX_ARGS];\n    int argc = 0;\n    /* TODO: walk the line, splitting on space/tab/newline (in place,\n     * NUL-terminate each token), storing pointers in argv[]. Stop at\n     * MAX_ARGS. */\n\n    /* TODO: argc check -> "usage"; digit-only scan of argv[1] -> "bad";\n     * strtoul + >255 check -> "bad"; else printf("ok %lu\\n", v). */\n    (void)argc;\n    return 0;\n}\n',
+          tests: [
+            { stdin: "set 42\n", expected: "ok 42\n" },
+            { stdin: "set\n", expected: "usage\n" },
+            { stdin: "set 12x\n", expected: "bad\n" },
+            { stdin: "set -3\n", expected: "bad\n" },
+            { stdin: "set 0\n", expected: "ok 0\n" },
+            { stdin: "set 255\n", expected: "ok 255\n" },
+            { stdin: "set 256\n", expected: "bad\n" },
+            { stdin: "set 5 extra\n", expected: "usage\n" },
+            { stdin: "set +5\n", expected: "bad\n" },
+          ],
+          hints: [
+            "Walk the line with a char pointer: skip spaces/tabs/newlines, remember where the token starts, walk to the next delimiter, NUL-terminate it in place, store the pointer in argv[argc++].",
+            "After tokenizing: argc != 2 -> usage. Then loop over argv[1]: any byte outside '0'..'9' -> bad.",
+            "Then strtoul(argv[1], NULL, 10) — since the digits were already checked, the end pointer is guaranteed to land at the NUL. Check > 255 -> bad, else ok.",
+          ],
+          solution: '#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\n/* c-arg-1: a command line arrives on stdin, whitespace-separated.\n * Token 0 is the program name (argv[0]); the rest are arguments.\n * Build argv[] the way the shell would, then validate strictly:\n *   argc != 2          -> "usage"\n *   argv[1] has any non-digit -> "bad"   (so -3, +5, 12x are all bad)\n *   value > 255         -> "bad"\n *   otherwise           -> "ok <value>"\n * strtoul accepts a minus sign and wraps; the digit check is what\n * stops that. A CLI argument is attacker input like any other byte. */\n\n#define MAX_ARGS 16\n\nint main(void) {\n    char line[2048];\n    if (!fgets(line, sizeof line, stdin)) return 0;\n\n    char *argv[MAX_ARGS];\n    int argc = 0;\n    char *p = line;\n    while (*p && argc < MAX_ARGS) {\n        while (*p == \' \' || *p == \'\\t\' || *p == \'\\n\' || *p == \'\\r\') p++;\n        if (!*p) break;\n        argv[argc++] = p;\n        while (*p && *p != \' \' && *p != \'\\t\' && *p != \'\\n\' && *p != \'\\r\') p++;\n        if (*p) *p++ = \'\\0\';\n    }\n\n    if (argc != 2) { puts("usage"); return 0; }\n\n    const char *s = argv[1];\n    if (!*s) { puts("bad"); return 0; }\n    for (const char *q = s; *q; q++) {\n        if (*q < \'0\' || *q > \'9\') { puts("bad"); return 0; }\n    }\n    char *end = NULL;\n    unsigned long v = strtoul(s, &end, 10);\n    if (*end != \'\\0\' || v > 255) { puts("bad"); return 0; }\n    printf("ok %lu\\n", v);\n    return 0;\n}\n',
+        },
+        {
+          id: "c-arg-2",
+          title: "Varargs logger",
+          difficulty: "core",
+          prompt:
+            "Implement emit(level, fmt, ...) with stdarg: size the rendered message with vsnprintf(NULL, 0) on a va_copy, then render on the original. Commands, one per line: 'L <level> <text...>' prints '[<level>] <text>' (or '[?] <text>' for a level outside 0-3); 'N <level> <a> <b>' prints the same with '<a> and <b>' rendered from '%d and %d'.",
+          io: "in: `L 1 hello world` · out: `[1] hello world`",
+          starter: '#include <stdio.h>\n#include <stdarg.h>\n#include <string.h>\n#include <stdlib.h>\n\n/* A tiny logger. Input commands, one per line:\n *   L <level> <text...>   -> emit(level, "%s", text)\n *   N <level> <a> <b>     -> emit(level, "%d and %d", a, b)\n * Levels 0-3 print "[<level>] <rendered>"; anything else prints "[?] <rendered>".\n * emit() is the varargs lesson: it takes a printf-style format plus "...",\n * sizes the output with vsnprintf(NULL, 0) on a va_copy of the list, then\n * renders on the original va_list. A va_list is consumed once - copy it. */\n\nstatic void emit(int level, const char *fmt, ...) {\n    /* TODO: va_start; va_copy; vsnprintf(NULL,0,cp) to get the length;\n     * va_end(cp); malloc(len+1); vsnprintf(buf,len+1,fmt,ap); va_end(ap);\n     * print "[level] buf" for 0-3 else "[?] buf"; free. */\n    (void)level; (void)fmt;\n}\n\nint main(void) {\n    char line[2048];\n    while (fgets(line, sizeof line, stdin)) {\n        line[strcspn(line, "\\r\\n")] = \'\\0\';\n        char cmd[8] = {0};\n        int level = 0;\n        if (sscanf(line, "%7s %d", cmd, &level) != 2) continue;\n        /* TODO: cmd "L": find the text after the level, emit(level,"%s",text).\n         * cmd "N": parse a,b and emit(level,"%d and %d",a,b). */\n    }\n    return 0;\n}\n',
+          tests: [
+            { stdin: "L 1 hello world\n", expected: "[1] hello world\n" },
+            { stdin: "N 2 7 9\n", expected: "[2] 7 and 9\n" },
+            { stdin: "L 5 above the level\n", expected: "[?] above the level\n" },
+            { stdin: "N 0 -3 4\n", expected: "[0] -3 and 4\n" },
+            { stdin: "L 3 \n", expected: "[3] \n" },
+          ],
+          hints: [
+            "emit: va_start(ap, fmt); va_copy(cp, ap); int need = vsnprintf(NULL, 0, fmt, cp); va_end(cp); malloc(need+1); vsnprintf(buf, need+1, fmt, ap); va_end(ap).",
+            "Print '[level] buf' for level 0-3, '[?] buf' otherwise (negative or >3), then free(buf).",
+            "In main, for 'L': skip the command word and the level token to find where the text starts (three pointer walks past spaces). For 'N': sscanf '%7s %d %d %d' then emit(level, '%d and %d', a, b).",
+          ],
+          solution: '#include <stdio.h>\n#include <stdarg.h>\n#include <string.h>\n#include <stdlib.h>\n\n/* c-arg-2: varargs. One tiny logger, two input commands:\n *   L <level> <text...>   -> emit(level, "%s", text)\n *   N <level> <a> <b>     -> emit(level, "%d and %d", a, b)\n * Levels 0-3 print "[<level>] <rendered>"; anything else prints "[?] <rendered>".\n * emit() is the varargs lesson: size with vsnprintf(NULL, 0) on a COPY of\n * the va_list, then render on the original. A va_list is consumed once. */\n\nstatic void emit(int level, const char *fmt, ...) {\n    va_list ap, cp;\n    va_start(ap, fmt);\n    va_copy(cp, ap);\n    int need = vsnprintf(NULL, 0, fmt, cp);\n    va_end(cp);\n    if (need < 0) { va_end(ap); puts("[?] "); return; }\n    char *buf = malloc((size_t)need + 1);\n    if (!buf) { va_end(ap); puts("[?] "); return; }\n    vsnprintf(buf, (size_t)need + 1, fmt, ap);\n    va_end(ap);\n    if (level >= 0 && level <= 3) printf("[%d] %s\\n", level, buf);\n    else                          printf("[?] %s\\n", buf);\n    free(buf);\n}\n\nint main(void) {\n    char line[2048];\n    while (fgets(line, sizeof line, stdin)) {\n        line[strcspn(line, "\\r\\n")] = \'\\0\';\n        char cmd[8] = {0};\n        int level = 0;\n        if (sscanf(line, "%7s %d", cmd, &level) != 2) continue;\n        if (strcmp(cmd, "L") == 0) {\n            const char *p = line;\n            while (*p && *p != \' \') p++;         /* skip command */\n            while (*p == \' \') p++;\n            while (*p && *p != \' \') p++;         /* skip level */\n            while (*p == \' \') p++;\n            emit(level, "%s", p);\n        } else if (strcmp(cmd, "N") == 0) {\n            int a = 0, b = 0;\n            if (sscanf(line, "%7s %d %d %d", cmd, &level, &a, &b) == 4)\n                emit(level, "%d and %d", a, b);\n        }\n    }\n    return 0;\n}\n',
+        },
+      ],
+    },
   ],
 };

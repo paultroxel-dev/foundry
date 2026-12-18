@@ -1011,8 +1011,83 @@ The bridge now has the loop, the recursion, the structure, and the file. The las
 ::widget ladder-c:c-types-1,c-pointers-1,c-parse-1,c-recursion-1,c-tree-2,c-file-2::
 `,
     },
+    {
+      id: "c-16",
+      title: "Arguments: the command line is attacker input",
+      minutes: 30,
+      sources: ["cppreference — c/language/main_function.html", "cppreference — c/variadic/va_copy.html", "cppreference — c/string/byte/strtoul.html", "CWE-22/CWE-134 — argument injection, format string"],
+      body: `Every program you have written so far got its input from a harness: a hex string on stdin, handed over politely. Real tools do not have a harness. They have a command line — the shell splits a line into words and hands the program an array of strings before main runs. That is the last border crossing in this bridge: from bytes in a buffer to a program that someone, possibly an attacker, has told what to do.
+
+## argc and argv are just an array
+
+\`\`\`c
+int main(int argc, char **argv) {
+    // argc = number of words (argv[0] is the program name itself)
+    // argv[i] = a NUL-terminated string; argv[argc] == NULL
+}
+\`\`\`
+
+The signature is the lesson: \`argv\` is a \`char *\` array — the array-of-pointers idea from c-07, dressed as a command line. Every word the user typed is a string somewhere in memory, and \`argc\` is how many there are. There is no string type, no length field, no schema. Whatever the user can type, the program receives.
+
+That is the security sentence. A command line is input from the least trusted side of the machine. The user may type the wrong thing, a script may pass the wrong thing, or an attacker may pass the one thing that makes the next line of code misbehave. \`argv\` is an attacker-controlled byte array with a count, exactly like the buffer that came off the wire in c-12. The discipline does not change because the source is a keyboard instead of a socket.
+
+## argv[0] is not the program name you can trust
+
+Convention says \`argv[0]\` is the program name. It is a convention, not a guarantee: the caller chooses it. Logging it, displaying it, or branching on it assumes the caller is honest. Programs that pick a mode by looking at \`argv[0]\` (the busybox trick) are building on sand — it works because the caller cooperates, and it trusts the caller to cooperate. Where the mode matters for safety, take an explicit argument.
+
+## Strict parsing: the digit scan
+
+The classic first bug: \`atoi(argv[1])\` returns 0 both for "the user typed 0" and for "the user typed garbage". No error, wrong answer. \`strtoul\` is better — it gives you an end pointer — but its rules are subtler than they look: it skips leading whitespace, accepts a leading \`-\` (and wraps the result around), and accepts a leading \`+\`. So a strict "unsigned byte 0–255" check wants a digit scan first:
+
+\`\`\`c
+for (const char *q = s; *q; q++)
+    if (*q < '0' || *q > '9') return bad();
+unsigned long v = strtoul(s, NULL, 10);
+if (v > 255) return bad();
+\`\`\`
+
+That is the same shape as every check in c-12: do not ask "is this probably a number", ask "is every byte a digit". \`-3\` is not a byte; \`+5\` is not a byte; \`12x\` is not a byte. Reject before you convert, and there is no arithmetic surprise waiting downstream. (And note: checking a range against an unsigned type with a negative comparison is exactly the trap that made c-03's integer lesson — the scan is the simple way out.)
+
+## Varargs: \`...\` is a contract, not a free lunch
+
+A function you can pass a variable number of arguments to — \`printf\` is the famous one — is declared with \`...\` and read with the \`stdarg\` family:
+
+\`\`\`c
+void emit(int level, const char *fmt, ...) {
+    va_list ap, cp;
+    va_start(ap, fmt);
+    va_copy(cp, ap);
+    int need = vsnprintf(NULL, 0, fmt, cp);   /* size on the copy */
+    va_end(cp);
+    char *buf = malloc(need + 1);
+    vsnprintf(buf, need + 1, fmt, ap);        /* render on the original */
+    va_end(ap);
+    ...
+}
+\`\`\`
+
+Three things to see there. **The format string is the contract**: the caller says what types are coming, and the callee reads them blind — \`%d\` reads an int, \`%s\` reads a char pointer, and a mismatched format is undefined behaviour the compiler will not catch. The format string is input, and where it comes from the user it is the vulnerability class behind about half of C's history: a \`printf(user_input)\` hands the attacker the machine's registers. **A \`va_list\` is consumed once** — after one pass you cannot read it again, which is why the two-pass sizing idiom copies it with \`va_copy\` first. And **you cannot count arguments**: there is no argc for \`...\`. The format string is the only thing that says how many, which is why the caller and callee must agree on it completely.
+
+For the exercise, that agreement is a tiny logger: a \`level\` and a printf-style format, sized first, rendered second, printed with a level tag. The variadic machinery is small; the discipline is that the contract (the format) is fixed in code and never assembled from untrusted text.
+
+::widget drill-c-arg-1::
+
+::widget drill-c-arg-2::
+
+## Where this bites
+
+A tool accepting a numeric argument that calls \`atoi\` — garbage becomes zero, zero becomes a valid-looking value, and the program keeps going with a wrong answer it will never flag. A directive that passes attacker text straight into \`printf\` — the attacker's format walks your stack. The command line is the most convenient attacker surface you will ever ship; treat every \`argv\` byte the way you treated every wire byte.
+
+## The ladder
+
+Each rung: bytes from the wire (c-12) → walked (c-13) → owned (c-14) → off disk (c-15) → from the user's own hands (c-16). The C II bridge is complete; the metal below it is now a place you can stand.
+
+::widget ladder-c:c-types-1,c-pointers-1,c-parse-1,c-recursion-1,c-tree-2,c-file-2,c-arg-2::
+`,
+    },
   ],
 };
+
 
 
 
