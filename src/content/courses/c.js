@@ -855,6 +855,164 @@ The course-end ladder gains a rung: the walk you proved in c-12, made recursive 
 ::widget ladder-c:c-types-1,c-pointers-1,c-parse-1,c-recursion-1::
 `,
     },
+    {
+      id: "c-14",
+      title: "Trees: materializing a manifest",
+      minutes: 30,
+      sources: ["kNR — *The C Programming Language*, Kernighan & Ritchie", "cppreference — c/memory/c_malloc.html", "CVE-2026-16668 — MCUboot serial-recovery stack exhaustion advisory", "GHSA-4fp3-3qw2-25jv — MCUboot TLV bounds advisory"],
+      body: `The recursive walker from c-13 holds the whole manifest in one buffer and consults it on every step. That works — and it leaves the data in the place the attacker put it. Materializing turns the parse into a possession: malloc a node for each record, link them into a structure, and after that the buffer can vanish and the answers remain. That is what "data structures" means on the metal: not abstract trees on a whiteboard, but heap nodes you own, traverse, and — the part that separates C from toy languages — tear down without leaking or double-freeing.
+
+## The node
+
+c-08 gave you structs; the one new trick is a struct that points at its own kind:
+
+\`\`\`c
+typedef struct tnode {
+    uint8_t          type;        /* record type byte — the node remembers what it was */
+    uint8_t          payload_len;
+    uint8_t         *value;       /* malloc'd copy: the node owns it */
+    struct tnode    *child;       /* first child (dirs only) */
+    struct tnode    *next;        /* next sibling in the parent's list */
+} tnode;
+\`\`\`
+
+The \`struct tnode *\` inside \`tnode\` is the whole idea: the struct declares "somewhere out there is another one of me." And notice \`type\` — a field that looks redundant next to \`is_dir\` until you need to know *which* leaf you are holding. The first version of this walker used a boolean and threw the type byte away; the moment we wanted to count version records from the materialized tree alone, the information was gone and had to be re-added. Materialization must carry every fact the traversal will need, or the buffer has to stay alive to answer questions the tree cannot. [[1]]
+
+## Build: the same discipline, one allocation deeper
+
+The c-13 design rules survive intact: status by return value, consumed by out-param, exact-fill checked at the parent, depth capped at 8. The MAX_DEPTH=8 choice has real company: production parsers ship caps from 30 (OpenSSL's ASN.1 decoder) to 64 (Bouncy Castle) to 100 (protobuf's default recursion budget) — and zcbor, the CBOR decoder that lives inside MCUboot-based bootloaders, defaults to exactly 8. The cap is not a compromise; it is the load-bearing security control in this whole class. When MCUboot's serial-recovery parser skipped that control, the result was CVE-2026-16668: unbounded recursion, pre-authentication stack exhaustion, in a real bootloader — anyone with a serial cable could crash it before proving a thing. [[2]]
+
+\`\`\`c
+static tnode *build_one(const uint8_t *buf, size_t n, int depth, size_t *consumed) {
+    if (n < 2) return NULL;                       /* stub mid-stream: lie */
+    uint8_t type = buf[0];
+    uint8_t len  = buf[1];
+    if ((size_t)2 + len > n) return NULL;         /* the c-12 lie check */
+    if (type == 0x10) {
+        if (depth >= MAX_DEPTH) return NULL;       /* runaway nesting */
+        tnode *t = calloc(1, sizeof *t);
+        if (!t) return NULL;                      /* every malloc is a branch */
+        t->type = 0x10;
+        /* build children until the payload is exactly consumed ... */
+    }
+    /* leaf: allocate, copy, own */
+}
+\`\`\`
+
+Two heap rules from c-11 apply with teeth here: **every success buys exactly one free**, and **malloc can fail**. A parser that ignores a NULL return isn't robust — it is an attacker's length field away from a null dereference. Production parsers keep learning this: a 2026 MCUboot advisory (a sibling of the TLV lesson from c-12) was exactly a length the iterator trusted past the flash area it lived in. [[2]]
+
+## Failure cleanup: who frees the half-built tree?
+
+The walker never faced this; the builder does. Suppose the third child fails to build — the first two are already malloc'd into a sibling list. Who owns them now? The doctrine that scales: **each builder frees what it created on failure.** \`build_one\` frees its partial subtree before returning NULL; the child-list builder frees the siblings it has assembled so far. On success it does NOT free them — it hands them up, ownership and all, to the parent that will link them. Ownership is a baton: passed up on success, destroyed in place on failure, never dropped. That is the same "owner of the free" contract from the heap lesson, now recurring down a tree.
+
+## Teardown: recursion's other direction
+
+\`\`\`c
+static void free_tree(tnode *t) {
+    while (t) {
+        tnode *nx = t->next;
+        if (t->type == 0x10) free_tree(t->child);
+        free(t->value);                 /* NULL is safe to free (c-11) */
+        free(t);
+        t = nx;
+    }
+}
+\`\`\`
+
+Free in the reverse order of ownership: children before the parent that holds them, value before the node that holds it. And note what is missing — no depth cap. Teardown depth is bounded by the same MAX_DEPTH that gated the build: a tree that was validated into existence cannot be deeper than the parser allowed. The cap at build time is what makes the recursive free safe at run time.
+
+::widget drill-c-tree-1::
+
+::widget drill-c-tree-2::
+
+## Where this bites
+
+A materialized structure that leaks on a malformed input is a parser you can point at any attacker's file to make it bleed memory — the resource-exhaustion cousin of the stack exhaustion above. Run your builder against the c-13 lie vectors, count allocations before and after, and expect the number to return to zero every time. That expectation — *the allocator's ledger closes* — is the real acceptance test for any data structure in C.
+
+## The ladder
+
+The materialized tree is the bridge's last new machinery: recursion built it, structs shape it, the heap funds it, and the walk validates it. The next rung descends into the world beyond the program: files.
+
+::widget ladder-c:c-types-1,c-pointers-1,c-parse-1,c-recursion-1,c-tree-2::`,
+    },
+    {
+      id: "c-15",
+      title: "Files: a dump is bytes you own",
+      minutes: 30,
+      sources: ["cppreference — c/io/fopen.html", "cppreference — c/io/fread.html", "cppreference — c/io/fclose.html"],
+      body: `Everything so far lived in memory: bytes arrive on stdin, parsed into structs, freed. Real firmware does not arrive on stdin. It lives in a file — a dump pulled over SPI, an update package downloaded, a flash image carved off a device. The next rung is the border crossing: getting bytes off disk and into the same pipeline c-12 through c-14 built. In C, that crossing has a name — stdio — and a contract that is almost entirely about failure.
+
+## FILE* is a handle, not the file
+
+\`fopen\` returns a \`FILE *\`: an opaque handle to a buffered stream the C library holds on your behalf. You never see the buffer, never see the kernel's descriptor; you see a pointer, and the only two facts that matter are that it can be NULL and that you must hand it back to \`fclose\` when done.
+
+That NULL is the whole point. The file might be absent, unreadable, a directory, on a full or failed disk. \`fopen\` does not return "a file that will fail later" — it returns NULL, right there, and every line after it assumes otherwise. The first bug of file-IO is code written as if \`fopen\` cannot fail:
+
+\`\`\`c
+FILE *f = fopen("fw.bin", "rb");
+if (!f) { /* the branch that must exist */ return 1; }
+\`\`\`
+
+Compare with the malloc rules from c-11 and c-14: an allocation is a branch because it can fail, and a file open is the same shape. Every external resource in C — heap, file, socket — is either checked or a landmine.
+
+## Three ways to fail, plus one silent lie
+
+\`fread\` and \`fwrite\` do not fail like \`fopen\` does. They return the number of items moved, and that number can be short — fewer than you asked for — because a read hit end-of-file or an error, or a write hit a full disk. So the C contract for a read-to-end is two checks:
+
+\`\`\`c
+size_t got = fread(buf, 1, size, f);
+if (ferror(f)) { /* hard error: nothing is trustworthy */ ... }
+\`\`\`
+
+and for a write:
+
+\`\`\`c
+size_t wrote = fwrite(buf, 1, n, f);
+if (wrote != n) { /* partial write: the file on disk is not your data */ ... }
+if (fclose(f) != 0) { /* close can fail too: flush buffers to disk */ ... }
+\`\`\`
+
+That last line deserves respect. \`fclose\` flushes stdio's buffer and reports the flush failure — the last chance for the disk to tell you it never actually held your bytes. Code that ignores \`fclose\`'s return leaves the door open for "I wrote the firmware and it verified fine" to be a lie.
+
+## Size a file without guessing
+
+To read a whole file into memory you need its size first. The portable ritual: seek to the end, ask where you are, seek back.
+
+\`\`\`c
+fseek(f, 0, SEEK_END);
+long size = ftell(f);
+rewind(f);
+\`\`\`
+
+Every call can fail: \`fseek\` on a pipe returns nonzero; \`ftell\` can return -1; something that is not a regular file has no meaningful size. Treat every one of those as a branch, exactly like the heap. (In a real carving tool on live hardware you would not do this at all — you would know the flash size from the datasheet. But for a dump you hold, this is the idiom.)
+
+## Close, remove, and the tidy path
+
+\`fclose\` is the resource half of the exercise, and \`remove\` is cleanup for self-tests: the exercise writes a file, reads it back, and removes it so the sandbox stays clean. Every FILE* opened on every failure branch must still be closed — a leaked handle in a long-running tool exhausts the process's descriptor table exactly the way a leak exhausts the heap.
+
+## Carving a dump by offset
+
+Once the bytes are in a buffer, nothing changes: the TLV parser from c-12 and the recursive walker from c-13 consume the same array whether it came from stdin or a file. What file-IO adds is the offset. A flash image is not one manifest — it is a record at offset 0x000, another at 0x104, a manifest at 0x200, a signature at the end. Carving a dump means reporting what lives where: for each record, the offset you found it at and its type.
+
+That is what the second exercise asks you to build: a tiny "map" that prints one line per record — \`offset type length\` — walking the file the same way every time, with the c-12 policy at the file boundary: a trailing stub is silence, a length that overruns the file is a lie. This is the first tool in the arc that looks like something you could actually run against a real dump. A real SPI dump from the W25Q would come in through exactly this function; the only difference is where the bytes came from.
+
+::widget drill-c-file-1::
+
+::widget drill-c-file-2::
+
+## Where this bites
+
+A firmware tool that trusts \`fopen\` or ignores a short \`fread\` is a tool that silently analyzes the wrong bytes — and passes its tests, because the tests had a perfect file. The failure is not a crash; it is a confident wrong answer. Add the branches, and an I/O failure turns into a clear \`return 1\` instead of a corrupted diagnosis. One more: never trust a \`FILE*\` you did not open, and close everything you did.
+
+## The ladder
+
+The bridge now has the loop, the recursion, the structure, and the file. The last rung is the command line itself: how bytes and paths arrive when no test harness is holding your hand.
+
+::widget ladder-c:c-types-1,c-pointers-1,c-parse-1,c-recursion-1,c-tree-2,c-file-2::
+`,
+    },
   ],
 };
+
+
 

@@ -808,5 +808,172 @@ export const C_TRACK = {
         },
       ],
     },
+    {
+      id: "c-tree",
+      title: "Trees: materializing a manifest",
+      summary: "Malloc'd nodes, ownership, failure cleanup, and recursive teardown - c-13's walk turned into a structure you own.",
+      use: "This is the data-structures rung of the C II bridge: linked structures grown out of the same nested TLV manifest, with heap ownership as the security discipline.",
+      teach: {
+        lead:
+          "A recursive walker consults the attacker's buffer forever. A materialized tree takes a copy and owns it. The cost is the whole heap contract from c-11 - every node is a malloc, every malloc is a branch, every failure must clean up what it built, and the whole thing must come back down without leaks or double-frees.",
+        points: [
+          "A self-referential struct is the whole idea of a linked structure: `struct tnode *child`, `struct tnode *next`.",
+          "Materialization must carry every fact the traversal needs - the node keeps its type byte, or the buffer has to stay alive.",
+          "Status by return, quantities by out-param; the c-13 design rules survive intact.",
+          "Failure cleanup: each builder frees what it created before returning NULL; ownership passes up only on success.",
+          "MAX_DEPTH caps the build, which is what makes the recursive free safe at run time.",
+        ],
+        example: {
+          caption: "Collect version records into a linked list, print, and free - the smallest complete ownership cycle",
+          stdin: "",
+          expected: "version: 03 03\nversion: aa\n",
+          code: '#include <stdio.h>\n#include <string.h>\n#include <stdint.h>\n#include <stdlib.h>\n\ntypedef struct node {\n    uint8_t          payload_len;\n    uint8_t         *value;\n    struct node     *next;\n} node;\n\n/* demo: collect 0x01 records into a list, print, free */\nint main(void) {\n    const uint8_t m[] = {\n        0x01, 0x02, 0x03, 0x03,\n        0x02, 0x01, 0xAB,\n        0x01, 0x01, 0xAA,\n    };\n    node *head = NULL, *tail = NULL;\n    size_t i = 0;\n    while (i + 1 < sizeof m) {\n        uint8_t type = m[i], len = m[i + 1];\n        if (i + 2 + (size_t)len > sizeof m) break;\n        if (type == 0x01 && len > 0) {\n            node *nd = malloc(sizeof *nd);\n            if (!nd) return 1;\n            nd->value = malloc(len);\n            if (!nd->value) { free(nd); return 1; }\n            memcpy(nd->value, m + i + 2, len);\n            nd->payload_len = len;\n            nd->next = NULL;\n            if (tail) tail->next = nd; else head = nd;\n            tail = nd;\n        }\n        i += 2 + len;\n    }\n    for (node *nd = head; nd; nd = nd->next) {\n        printf("version:");\n        for (uint8_t k = 0; k < nd->payload_len; k++) printf(" %02x", nd->value[k]);\n        printf("\\n");\n    }\n    while (head) { node *nx = head->next; free(head->value); free(head); head = nx; }\n    return 0;\n}\n',
+        },
+        gotcha:
+          "Freeing a node before saving its `next` pointer loses the rest of the list. Take the successor into a local first, then free - one extra variable saves the whole tail of the list.",
+        check: {
+          q: "build_kids fails on its third child, after two nodes are already linked. Who frees the first two?",
+          options: [
+            "the failing builder, before returning NULL",
+            "main(), after noticing NULL",
+            "nobody - they leak by design",
+            "the third child, by back-pointer",
+          ],
+          answer: 0,
+          why: "Each builder frees what IT created on failure. The two completed siblings belong to the list builder, so the list builder frees them before returning NULL - never the deeper failing call, and never the parent, which cannot know how far the child got.",
+        },
+      },
+      exercises: [
+        {
+          id: "c-tree-1",
+          title: "Linked list of version records",
+          difficulty: "core",
+          prompt:
+            "Read a hex string of flat TLV records. Build a linked list holding a malloc'd copy of every type-0x01 record's value. Print each value as lowercase hex on its own line, then free everything. Empty output is correct when there are no 0x01 records.",
+          io: "in: `0102aabb` · out: `aabb`",
+          starter: '#include <stdio.h>\n#include <string.h>\n#include <stdint.h>\n#include <stdlib.h>\n\ntypedef struct node {\n    uint8_t          payload_len;\n    uint8_t         *value;\n    struct node     *next;\n} node;\n\n/* build a list of the 0x01 records; head/tail append; malloc-check every ask */\nstatic node *collect_versions(const uint8_t *buf, size_t n) {\n    /* TODO: walk records (c-12 policy on lies); for 0x01 records, malloc\n     * a node + a value copy, append to the list. NULL-return on malloc fail. */\n    (void)buf; (void)n;\n    return NULL;\n}\n\nstatic void free_list(node *head) {\n    /* TODO: free every value and node, exactly once each */\n    (void)head;\n}\n\nint main(void) {\n    char hex[1024];\n    if (scanf("%1023s", hex) != 1) return 1;\n    uint8_t buf[512];\n    size_t n = strlen(hex) / 2;\n    for (size_t i = 0; i < n; i++) {\n        unsigned byte = 0;\n        sscanf(hex + 2 * i, "%2x", &byte);\n        buf[i] = (uint8_t)byte;\n    }\n    node *list = collect_versions(buf, n);\n    for (node *nd = list; nd; nd = nd->next) {\n        for (uint8_t k = 0; k < nd->payload_len; k++)\n            printf("%02x", nd->value[k]);\n        printf("\\n");\n    }\n    free_list(list);\n    return 0;\n}\n',
+          tests: [
+            { stdin: "0102aabb\n", expected: "aabb\n" },
+            { stdin: "0101aa0102bbcc\n", expected: "aa\nbbcc\n" },
+            { stdin: "02017f\n", expected: "" },
+            { stdin: "010203040201ab\n", expected: "0304\n" },
+            { stdin: "01\n", expected: "" },
+          ],
+          hints: [
+            "The c-12 walk: `while (i + 1 < n)`, lie check `i + 2 + len > n` stops the walk. Skip non-0x01 records without allocating.",
+            "Two allocations per node: the node itself and the value copy. Check both; on failure free the partial node and stop the walk.",
+            "Append with a tail pointer so the list stays in record order; free value first, then node, chasing `next` via a saved local.",
+          ],
+          solution: '#include <stdio.h>\n#include <string.h>\n#include <stdint.h>\n#include <stdlib.h>\n\n/* c-tree-1: build a linked list of 0x01 (version) records from a flat\n * TLV stream, then traverse the LIST (not the buffer) to print each\n * value\'s bytes. The list is the point: after building it, the buffer\n * is irrelevant.\n *\n * Node: the data-structures lesson in one struct - payload, size, next.\n */\ntypedef struct node {\n    uint8_t          payload_len;\n    uint8_t         *value;      /* malloc\'d copy - the node owns it */\n    struct node     *next;\n} node;\n\nstatic node *collect_versions(const uint8_t *buf, size_t n) {\n    node *head = NULL, *tail = NULL;\n    size_t i = 0;\n    while (i + 1 < n) {\n        uint8_t type = buf[i];\n        uint8_t len  = buf[i + 1];\n        if (i + 2 + (size_t)len > n) break;      /* c-12 policy: lie stops us */\n        if (type == 0x01 && len > 0) {\n            node *nd = malloc(sizeof *nd);\n            if (!nd) break;\n            nd->value = malloc(len);\n            if (!nd->value) { free(nd); break; }\n            memcpy(nd->value, buf + i + 2, len);\n            nd->payload_len = len;\n            nd->next = NULL;\n            if (tail) tail->next = nd; else head = nd;\n            tail = nd;\n        }\n        i += 2 + len;\n    }\n    return head;\n}\n\nstatic void free_list(node *head) {\n    while (head) {\n        node *nx = head->next;\n        free(head->value);       /* every malloc\'d byte... */\n        free(head);              /* ...and every node */\n        head = nx;\n    }\n}\n\nint main(void) {\n    char hex[1024];\n    if (scanf("%1023s", hex) != 1) return 1;\n    uint8_t buf[512];\n    size_t n = strlen(hex) / 2;\n    for (size_t i = 0; i < n; i++) {\n        unsigned byte = 0;\n        sscanf(hex + 2 * i, "%2x", &byte);\n        buf[i] = (uint8_t)byte;\n    }\n    node *list = collect_versions(buf, n);\n    /* traverse the materialized structure, not the buffer */\n    for (node *nd = list; nd; nd = nd->next) {\n        for (uint8_t k = 0; k < nd->payload_len; k++)\n            printf("%02x", nd->value[k]);\n        printf("\\n");\n    }\n    free_list(list);\n    return 0;\n}\n',
+        },
+        {
+          id: "c-tree-2",
+          title: "Materialize the nested manifest",
+          difficulty: "core",
+          prompt:
+            "Read a hex string of a nested manifest (T=0x10 dirs carry children in their payload; children may be dirs; exact fill required; MAX_DEPTH 8). Build the full malloc'd tree. Print the total node count and the number of 0x01 nodes, space-separated. Print -1 on any lie, OOM, or depth overrun; 0 0 for a top-level stub.",
+          io: "in: `10090102050010030101AA` · out: `4 2`",
+          starter: '#include <stdio.h>\n#include <string.h>\n#include <stdint.h>\n#include <stdlib.h>\n\n#define MAX_DEPTH 8\n\ntypedef struct tnode {\n    uint8_t          type;        /* record type byte */\n    uint8_t          payload_len;\n    uint8_t         *value;\n    struct tnode    *child;\n    struct tnode    *next;\n} tnode;\n\n/* free a node, its child list, and its sibling successors */\nstatic void free_tree(tnode *t) {\n    /* TODO: recursive teardown - value, then node, chasing next */\n    (void)t;\n}\n\n/* build one node (+ children if a dir); *consumed = bytes it occupies.\n * returns NULL on lie/depth/OOM, having freed everything it made. */\nstatic tnode *build_one(const uint8_t *buf, size_t n, int depth, size_t *consumed) {\n    /* TODO: stub, lie-check, depth-cap, calloc dir + recurse children\n     * with exact-fill, or leaf malloc+copy. */\n    (void)buf; (void)n; (void)depth; (void)consumed;\n    return NULL;\n}\n\nint main(void) {\n    char hex[1024];\n    if (scanf("%1023s", hex) != 1) return 1;\n    uint8_t buf[512];\n    size_t n = strlen(hex) / 2;\n    for (size_t i = 0; i < n; i++) {\n        unsigned byte = 0;\n        sscanf(hex + 2 * i, "%2x", &byte);\n        buf[i] = (uint8_t)byte;\n    }\n    if (n < 2) { puts("0 0"); return 0; }\n    size_t ate = 0;\n    tnode *tree = build_one(buf, n, 0, &ate);\n    if (!tree) { puts("-1"); return 0; }\n    int nodes = 0, versions = 0;\n    /* count: total nodes, and 0x01 leaves, across the tree */\n    const tnode *stack[64]; int sp = 0;\n    stack[sp++] = tree;\n    while (sp > 0) {\n        const tnode *p = stack[--sp];\n        while (p) {\n            nodes++;\n            if (p->type == 0x01) versions++;\n            if (p->type == 0x10 && p->child) {\n                if (sp < 64) stack[sp++] = p->next;\n                p = p->child;\n            } else {\n                p = p->next;\n            }\n        }\n    }\n    printf("%d %d\\n", nodes, versions);\n    free_tree(tree);\n    return 0;\n}\n',
+          tests: [
+            { stdin: "10090102050010030101AA\n", expected: "4 2\n" },
+            { stdin: "10000102aabb\n", expected: "1 0\n" },
+            { stdin: "1000\n", expected: "1 0\n" },
+            { stdin: "0201ab\n", expected: "1 0\n" },
+            { stdin: "10140102050001\n", expected: "-1\n" },
+            { stdin: "101410121010100e100c100a10081006100410021000\n", expected: "-1\n" },
+            { stdin: "1000010205\n", expected: "1 0\n" },
+            { stdin: "00\n", expected: "0 0\n" },
+          ],
+          hints: [
+            "build_one: stub returns NULL (mid-stream), lie-check first, depth-cap before calloc-ing a dir.",
+            "Children: recurse in a loop until payload consumed; compare total eaten to the dir's len - exact fill or the whole subtree fails.",
+            "On ANY failure inside the child loop, free the sibling list you built so far plus the current dir node, then return NULL.",
+          ],
+          solution: '#include <stdio.h>\n#include <string.h>\n#include <stdint.h>\n#include <stdlib.h>\n\n#define MAX_DEPTH 8\n\ntypedef struct tnode {\n    uint8_t          type;        /* record type byte (0x10 for dirs) */\n    uint8_t          payload_len;\n    uint8_t         *value;\n    struct tnode    *child;\n    struct tnode    *next;\n} tnode;\n\n/* Free a node, its child list, and its sibling successors. */\nstatic void free_tree(tnode *t) {\n    while (t) {\n        tnode *nx = t->next;\n        if (t->type == 0x10) free_tree(t->child);\n        free(t->value);                 /* NULL is safe to free (c-11) */\n        free(t);\n        t = nx;\n    }\n}\n\nstatic tnode *new_leaf(uint8_t type, const uint8_t *buf, uint8_t len) {\n    tnode *t = calloc(1, sizeof *t);\n    if (!t) return NULL;\n    t->type = type;\n    t->payload_len = len;\n    t->value = malloc(len ? len : 1);\n    if (!t->value) { free(t); return NULL; }\n    if (len) memcpy(t->value, buf, len);\n    return t;\n}\n\n/* Build one node (with children, if a dir) from the front of buf.\n * Success: node + *consumed. Failure: NULL, all partial allocations\n * freed by the failing builder. */\nstatic tnode *build_one(const uint8_t *buf, size_t n, int depth, size_t *consumed) {\n    if (n < 2) {\n        /* stub: silence at the top, lie inside a claimed payload.\n         * build_one builds exactly ONE node, so a stub always means\n         * "nothing more to build here": NULL without consuming. */\n        return NULL;\n    }\n    uint8_t type = buf[0];\n    uint8_t len  = buf[1];\n    if ((size_t)2 + len > n) return NULL;         /* the lie */\n    if (type == 0x10) {\n        if (depth >= MAX_DEPTH) return NULL;       /* runaway nesting */\n        tnode *t = calloc(1, sizeof *t);\n        if (!t) return NULL;\n        t->type = 0x10;\n        t->payload_len = len;\n        const uint8_t *kids = buf + 2;\n        size_t left = len, eaten = 0;\n        tnode *head = NULL, *tail = NULL;\n        while (left > 0) {\n            size_t kid_ate = 0;\n            tnode *kid = build_one(kids, left, depth + 1, &kid_ate);\n            if (!kid || kid_ate > left) { free_tree(head); free(t); return NULL; }\n            if (tail) tail->next = kid; else head = kid;\n            tail = kid;\n            kids += kid_ate;\n            left -= kid_ate;\n            eaten += kid_ate;\n        }\n        if (eaten != len) { free_tree(head); free(t); return NULL; }  /* exact fill */\n        t->child = head;\n        *consumed = (size_t)2 + len;\n        return t;\n    }\n    tnode *t = new_leaf(type, buf + 2, len);\n    if (!t) return NULL;\n    *consumed = (size_t)2 + len;\n    return t;\n}\n\n/* Count nodes and 0x01 leaves across the materialized tree. */\nstatic void count_all(const tnode *t, int *nodes, int *versions) {\n    for (const tnode *p = t; p; p = p->next) {\n        (*nodes)++;\n        if (p->type == 0x10) {\n            count_all(p->child, nodes, versions);\n        } else if (p->type == 0x01) {\n            (*versions)++;\n        }\n    }\n}\n\nint main(void) {\n    char hex[1024];\n    if (scanf("%1023s", hex) != 1) return 1;\n    uint8_t buf[512];\n    size_t n = strlen(hex) / 2;\n    for (size_t i = 0; i < n; i++) {\n        unsigned byte = 0;\n        sscanf(hex + 2 * i, "%2x", &byte);\n        buf[i] = (uint8_t)byte;\n    }\n    if (n < 2) { puts("0 0"); return 0; }   /* top-level stub: silence, not lie */\n    size_t ate = 0;\n    tnode *tree = build_one(buf, n, 0, &ate);\n    if (!tree) { puts("-1"); return 0; }\n    int nodes = 0, versions = 0;\n    count_all(tree, &nodes, &versions);\n    printf("%d %d\\n", nodes, versions);\n    free_tree(tree);\n    return 0;\n}\n',
+        },
+      ],
+    },
+    {
+      id: "c-file",
+      title: "Files: a dump is bytes you own",
+      summary: "stdio as a resource contract: fopen can fail, fread and fclose can fall short, and a dump is carved by offset.",
+      use: "The file-IO rung of the C II bridge: get bytes off disk into the same TLV pipeline, then map a flash dump by offset.",
+      teach: {
+        lead:
+          "Every external resource in C is a branch. fopen returns NULL when the file cannot be opened; fread and fwrite can move fewer items than asked; fclose can fail while flushing. A firmware tool that assumes otherwise silently analyzes the wrong bytes - which is worse than crashing.",
+        points: [
+          "FILE* is a handle, not the file: NULL from fopen is a branch, and fclose is mandatory on every path.",
+          "fread/fwrite return counts that can be short; check ferror and compare the count.",
+          "fclose can fail: it is the last chance for the disk to admit it dropped your bytes.",
+          "Size a regular file with fseek(SEEK_END), ftell, rewind - each call a branch.",
+          "Carving a dump is the same TLV walk, now reporting file offsets: 'offset type length' per record.",
+        ],
+        example: {
+          caption: "The smallest complete cycle: write, close, reopen, size, read back, remove",
+          stdin: "",
+          expected: "read back 3 of 3 bytes\n",
+          code: '#include <stdio.h>\n#include <stdint.h>\n\n/* demo: write three bytes to a file, close, reopen, read back, report size */\nint main(void) {\n    const uint8_t data[] = { 0x01, 0x02, 0x03 };\n    FILE *f = fopen("demo.bin", "wb");\n    if (!f) return 1;                       /* fopen can fail: branch */\n    if (fwrite(data, 1, sizeof data, f) != sizeof data) { fclose(f); return 1; }\n    if (fclose(f) != 0) return 1;           /* flush can fail: branch */\n\n    f = fopen("demo.bin", "rb");\n    if (!f) return 1;\n    if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return 1; }\n    long size = ftell(f);\n    rewind(f);\n    if (size < 0) { fclose(f); return 1; }\n    uint8_t buf[16];\n    size_t got = fread(buf, 1, (size_t)size, f);\n    if (ferror(f)) { fclose(f); return 1; }\n    fclose(f);\n    remove("demo.bin");\n    printf("read back %zu of %ld bytes\\n", got, size);\n    return 0;\n}\n',
+        },
+        gotcha:
+          "A trailing stub at the file boundary is silence (no line); a length that overruns the file is a lie ('lie at <offset>'). That is the same c-12 policy expressed over an offset map.",
+        check: {
+          q: "fwrite returns 3 when you asked to write 10 bytes. What happened, and what should the code do?",
+          options: [
+            "a partial write - the file does not hold your data; treat it as an error and do not trust the file",
+            "normal - stdio buffers the rest and writes it on fclose",
+            "nothing - fwrite always returns the item count on success",
+            "the file is fine; rewind and read the 3 bytes back",
+          ],
+          answer: 0,
+          why: "fwrite returns the number of items actually written. A short count means a write error or a full disk: the file on disk is not your data. Check the count and fail loudly.",
+        },
+      },
+      exercises: [
+        {
+          id: "c-file-1",
+          title: "Write, reopen, checksum",
+          difficulty: "core",
+          prompt:
+            "Read a hex string, decode it to bytes, and write them to image.bin. Close, reopen, size the file with fseek/ftell, read it back, and print '<size> <checksum>' where checksum is the sum of every byte modulo 256. Remove the file when done. Every I/O call is a branch.",
+          io: "in: `0102030405` · out: `5 15`",
+          starter: '#include <stdio.h>\n#include <stdint.h>\n#include <string.h>\n#include <stdlib.h>\n\n/* Write the decoded bytes to image.bin, close it, reopen, size it\n * (fseek/ftell), read it back, and print "<size> <checksum>" where\n * checksum is the sum of all bytes modulo 256. Remove the file when\n * done. Every I/O call is a branch: fopen, fwrite, fclose, fseek,\n * ftell, fread. */\nint main(void) {\n    char hex[2048];\n    if (scanf("%2047s", hex) != 1) return 1;\n    size_t n = strlen(hex) / 2;\n\n    /* TODO: decode hex pairs; fopen image.bin "wb"; write; fclose and\n     * check it; reopen "rb"; fseek(SEEK_END)+ftell+rewind; read back;\n     * checksum; print; remove. */\n    (void)n;\n    return 0;\n}\n',
+          tests: [
+            { stdin: "0102030405\n", expected: "5 15\n" },
+            { stdin: "ff\n", expected: "1 255\n" },
+            { stdin: "00\n", expected: "1 0\n" },
+            { stdin: "aabbccddeeff\n", expected: "6 251\n" },
+            { stdin: "0102aabb02017f\n", expected: "7 234\n" },
+          ],
+          hints: [
+            "Open 'wb', write the decoded bytes, and check fwrite's count before fclose. fclose returns 0 on success - check it.",
+            "Reopen 'rb'; fseek(f,0,SEEK_END); long size = ftell(f); rewind(f); then malloc(size) and fread. Check fseek, ftell and ferror.",
+            "Free the buffer and remove('image.bin') before returning.",
+          ],
+          solution: '#include <stdio.h>\n#include <stdint.h>\n#include <string.h>\n#include <stdlib.h>\n\n/* c-file-1: decode hex -> write binary to image.bin -> close ->\n * reopen -> size via fseek/ftell -> read back -> checksum.\n * The writing half of file-IO: fopen can fail, fwrite can fall short,\n * fclose can fail; every one of those is a branch. */\nint main(void) {\n    char hex[2048];\n    if (scanf("%2047s", hex) != 1) return 1;\n    size_t n = strlen(hex) / 2;\n    uint8_t *buf = malloc(n ? n : 1);\n    if (!buf) return 1;\n    for (size_t i = 0; i < n; i++) {\n        unsigned byte = 0;\n        sscanf(hex + 2 * i, "%2x", &byte);\n        buf[i] = (uint8_t)byte;\n    }\n\n    FILE *f = fopen("image.bin", "wb");\n    if (!f) { free(buf); return 1; }\n    size_t wrote = fwrite(buf, 1, n, f);\n    if (fclose(f) != 0 || wrote != n) { free(buf); return 1; }\n\n    f = fopen("image.bin", "rb");\n    if (!f) { free(buf); return 1; }\n    if (fseek(f, 0, SEEK_END) != 0) { fclose(f); free(buf); return 1; }\n    long size = ftell(f);\n    rewind(f);\n    if (size < 0) { fclose(f); free(buf); return 1; }\n    uint8_t *check = malloc(size ? (size_t)size : 1);\n    if (!check) { fclose(f); free(buf); return 1; }\n    size_t got = fread(check, 1, (size_t)size, f);\n    fclose(f);\n    remove("image.bin");\n\n    unsigned sum = 0;\n    for (size_t i = 0; i < got; i++) sum += check[i];\n    printf("%ld %u\\n", size, sum % 256);\n    free(check);\n    free(buf);\n    return 0;\n}\n',
+        },
+        {
+          id: "c-file-2",
+          title: "Map the dump by offset",
+          difficulty: "core",
+          prompt:
+            "Read a hex string, write it to fw.bin, close, reopen and read it whole. Walk the TLV records from the file and print one line per record: 'offset type length' - offset zero-padded to 3 digits, type as 2 lowercase hex digits, length decimal. A trailing stub is silence (no line); a length overrun prints 'lie at <offset>' and stops. Remove the file when done.",
+          io: "in: `02017f0101aa` · out: `000 02 1\n003 01 1`",
+          starter: '#include <stdio.h>\n#include <stdint.h>\n#include <string.h>\n#include <stdlib.h>\n\n/* Write stdin hex to fw.bin, close it, reopen and read it whole, then\n * walk the TLV records FROM THE FILE and print one line per record:\n *   "offset type length"\n * offset zero-padded to 3 digits (%03zu), type as 2 hex digits (%02x),\n * length decimal. c-12 policy at the file boundary: a trailing stub is\n * silence (no line); a length overrun prints "lie at <offset>" and stops.\n * Remove the file when done. */\nint main(void) {\n    char hex[2048];\n    if (scanf("%2047s", hex) != 1) return 1;\n\n    /* TODO: decode hex pairs; fopen fw.bin "wb"; fputc each byte; fclose\n     * and check; reopen "rb"; size via fseek/ftell; malloc; fread;\n     * fclose; remove; then the TLV walk over the buffer. */\n    return 0;\n}\n',
+          tests: [
+            { stdin: "0102aabb\n", expected: "000 01 2\n" },
+            { stdin: "02017f0101aa\n", expected: "000 02 1\n003 01 1\n" },
+            { stdin: "010203040201ab\n", expected: "000 01 2\n004 02 1\n" },
+            { stdin: "0102aabb02\n", expected: "000 01 2\n" },
+            { stdin: "0102aabb0201\n", expected: "000 01 2\nlie at 4\n" },
+          ],
+          hints: [
+            "Decode to a temporary buffer, fputc each byte into fw.bin (check for EOF), fclose and check, then reopen and read the whole file back with the fseek/ftell/rewind ritual.",
+            "The walk is the c-12 loop with a printf of %03zu %02x %u per record; advance i += 2 + len.",
+            "The lie prints 'lie at <offset>' with the offset of the record whose length overran the buffer, then stops. A single trailing byte is a stub: loop ends silently.",
+          ],
+          solution: '#include <stdio.h>\n#include <stdint.h>\n#include <string.h>\n#include <stdlib.h>\n\n/* c-file-2: write stdin hex to fw.bin, reopen, and map the TLV records\n * BY FILE OFFSET (c-12 policy: trailing stub = silence, overrun = lie).\n * The offset is the record\'s address on disk - the carving idea: a\n * dump is carved by saying what lives where. */\nint main(void) {\n    char hex[2048];\n    if (scanf("%2047s", hex) != 1) return 1;\n    size_t n = strlen(hex) / 2;\n\n    FILE *f = fopen("fw.bin", "wb");\n    if (!f) return 1;\n    for (size_t i = 0; i < n; i++) {\n        unsigned byte = 0;\n        sscanf(hex + 2 * i, "%2x", &byte);\n        if (fputc((int)(uint8_t)byte, f) == EOF) { fclose(f); return 1; }\n    }\n    if (fclose(f) != 0) return 1;\n\n    f = fopen("fw.bin", "rb");\n    if (!f) return 1;\n    if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return 1; }\n    long size = ftell(f);\n    if (size < 0) { fclose(f); return 1; }\n    rewind(f);\n    uint8_t *buf = malloc(size ? (size_t)size : 1);\n    if (!buf) { fclose(f); return 1; }\n    size_t got = fread(buf, 1, (size_t)size, f);\n    if (ferror(f)) { fclose(f); free(buf); return 1; }\n    fclose(f);\n    remove("fw.bin");\n\n    size_t i = 0;\n    while (i + 1 < got) {\n        uint8_t type = buf[i], len = buf[i + 1];\n        if (i + 2 + (size_t)len > got) {     /* the lie: overrun */\n            printf("lie at %zu\\n", i);\n            free(buf);\n            return 0;\n        }\n        printf("%03zu %02x %u\\n", i, type, len);\n        i += 2 + len;\n    }\n    /* trailing stub (i < got with i + 1 == got): silence - not printed */\n    free(buf);\n    return 0;\n}\n',
+        },
+      ],
+    },
   ],
 };
