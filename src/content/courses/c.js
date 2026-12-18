@@ -805,7 +805,7 @@ The old loop becomes the new skeleton almost word for word:
 \`\`\`c
 static int walk(const uint8_t *buf, size_t n, int *count) {
     if (n == 0) return 1;                       /* base: nothing left */
-    if (n < 2) return -1;                       /* a stub with no payload: lie */
+    if (n < 2) return -1;                       /* stub mid-stream: lie */
     uint8_t len = buf[1];
     if ((size_t)2 + len > n) return -1;         /* the c-12 lie check, again */
     if (buf[0] == 0x01) (*count)++;             /* count it, then... */
@@ -834,7 +834,7 @@ The lesson the fixture taught the hard way. A tree-walker needs to report **thre
 
 ## Exact-fill: where silence turns to a lie
 
-In c-12 a trailing stub was **silence** — fewer than two bytes left at the top of a flat stream is padding, not an assertion, so the walk simply ends. A stub **inside** a directory's claimed payload is a different animal: the directory asserted it had \`len\` bytes of children, and those bytes turned out not to be a clean record stream. That is not padding — that is a length claim the content did not back. **Exact-fill is the rule**: \`eaten == len\` or the structure is a lie. This is the same judgment call every firmware parser makes at every level — *where does silence end and a lie begin?* — and it is only answerable because the walk folds both into one status the caller can trust.
+In c-12 a trailing stub was **silence** — fewer than two bytes left at the top of a flat stream is padding, not an assertion, so the walk simply ends. A stub **inside** a directory's claimed payload is a different animal: the directory asserted it had \`len\` bytes of children, and those bytes turned out not to be a clean record stream. That is not padding — that is a length claim the content did not back. **Exact-fill is the rule**: \`eaten == len\` or the structure is a lie. One principle decides both cases, and it is the same at every level: **silence when no claim covers the bytes, a lie when a container's length claimed them and the bytes do not back it.** That is the same judgment call every firmware parser makes — *where does silence end and a lie begin?* — and the depth-aware stub rule is its direct translation: a stub at the top level (claimed by nothing) is silence, the same stub inside a dir (claimed by its length) is a lie. The drill below pins this: a trailing stub byte at the top level reads as silence, while a stub inside a claimed payload reads as a lie. [[2]]
 
 ## The cap: recursion depth is attacker input too
 
