@@ -217,7 +217,7 @@ export const KIT = [
   {
     id: "bench-psu",
     name: "Adjustable bench supply",
-    maker: "Korad KA3005P or Rigol DP832 class",
+    maker: "Korad KD3005D (registered bench unit)",
     category: "power",
     tier: "required",
     role: "Clean, current-limited rail for every experiment",
@@ -229,6 +229,8 @@ export const KIT = [
       ["Resolution", "10 mV / 1 mA set and read"],
       ["Modes", "CV and CC with a hardware current limit"],
       ["Display", "Voltage, current, and power simultaneously"],
+      ["Published discrepancies", "Korad's English and Chinese spec pages disagree on current load regulation (<=0.1% + 10 mA vs <=0.1% + 5 mA) and print ripple in mV on one page and mA on the other; quote both or neither"],
+      ["OCP spec", "Not published by the vendor - bench characterization queued"],
     ],
     inTheBox: ["Supply", "Mains lead", "Banana-to-crocodile leads"],
     setup: [
