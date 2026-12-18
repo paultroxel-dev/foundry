@@ -298,4 +298,46 @@ export const COURSE_PROBLEMS = [
       "**(a)** The assertion ran inside a `try/except` that swallowed the exception, or the script called `sys.exit()` / fell off the end without propagating the nonzero code. Either way the process exits 0 and the chain hears \"success\".\n\n**(b)** `&&` only checks the exit code of the *immediately preceding process*. If the failing condition never reaches the exit code, the contract is broken and the shell proceeds — it did exactly what it was told.\n\n**(c)** Make the gate its own chain link, exiting nonzero itself (assertions uncaught, `sys.exit(1)` paths real); in scripted pipelines add `set -o pipefail` and treat gate failure as fatal. Never bury a gate inside a wrapper that can eat its status.\n\n**(d)** Verify the committed tree directly — `git show` / `git diff` against what you believe shipped — because a chain that \"mostly worked\" cannot testify about its own output. This exact rule is Foundry's gate-execution doctrine.",
     refs: ["tlcl", "man_pages_cli"],
   },
+  {
+    id: "course-c-tlv-walk",
+    course: "c",
+    lesson: "c-12",
+    kind: "worked",
+    level: "core",
+    title: "Walk a TLV buffer to the last byte",
+    prompt:
+      "A 22-byte buffer holds four back-to-back TLV records (type, length, then that many value bytes):\n\n| offset | type | len |\n|---|---|---|\n| 0 | 0x01 | 0x02 |\n| 4 | 0x02 | 0x01 |\n| 7 | 0x10 | 0x09 |\n| 18 | 0x01 | 0x01 |\n\n**(a)** What offset does the fourth record start at?\n**(b)** How many bytes does the third record occupy?\n**(c)** There is one byte left after the fourth record. Is that an error, silence, or a lie?\n**(d)** If the third record's length byte were 0x0F instead of 0x09, what does the walk report at offset 7?",
+    hint: "Each record advances i by 2 + len. The bounds test is i + 2 + len > n; a stub is fewer than 2 bytes left at the top level.",
+    solution:
+      "**(a)** 18 — rec1 is 2+2 = 4 bytes (0→4), rec2 is 2+1 = 3 (4→7), rec3 is 2+9 = 11 (7→18).\n\n**(b)** 11 bytes: the 2-byte header plus the 9-byte payload. The next record starts at 7+11 = 18, which matches the table.\n\n**(c)** **Silence.** One byte can't hold a 2-byte header, so the loop ends: a trailing stub at the top level is not covered by any length claim, so it is padding, not an assertion. (A stub INSIDE a directory's claimed payload would be a lie — the directory's length claimed those bytes.)\n\n**(d)** **A lie at offset 7.** With len = 0x0F the record claims 2+15 = 17 bytes, so 7+17 = 24 > 22: the bounds check `i + 2 + len > n` trips on the record at offset 7 and the walk stops there. No record after it is trusted — a single length lie mis-frames everything behind it.",
+    refs: ["krc", "beej"],
+  },
+  {
+    id: "course-c-depth-cap",
+    course: "c",
+    lesson: "c-13",
+    kind: "practice",
+    level: "core",
+    title: "What MAX_DEPTH=8 actually buys you",
+    prompt:
+      "A recursive manifest parser has MAX_DEPTH 8. On this target each recursion level costs 48 bytes of stack, and the task stack is 32 KiB (32,768 bytes).\n\n**(a)** How much stack can the recursion spend with the cap in place?\n**(b)** Without the cap, an attacker sends a 64 KiB (65,536-byte) nested input. A chain of nested directories costs 2 bytes per level (the header). How many levels can they nest, and how much stack does that cost?\n**(c)** At 48 bytes per level, how many levels would exhaust the 32 KiB stack?\n**(d)** Is 8 the \"true\" limit? Justify the choice in one sentence.",
+    hint: "Per level: 48 bytes. Level count from the buffer: 65,536 / 2. Stack = levels × 48. Compare with 32,768.",
+    solution:
+      "**(a)** 8 × 48 = **384 bytes** — about 1.2% of the 32 KiB stack. Predictable, bounded, and independent of the input.\n\n**(b)** 65,536 / 2 = **32,768 levels**; stack = 32,768 × 48 = **1,572,864 bytes ≈ 1.5 MiB** — roughly 48× the whole task stack. The parser crashes before any length check completes: that is stack exhaustion, and MCUboot's CVE-2026-16668 was exactly this class in its serial-recovery parser.\n\n**(c)** 32,768 / 48 = 682.67, so **683 levels** exhausts the stack (682 fit, with 32 bytes to spare). The cap of 8 leaves a 85× margin on frames alone — before counting the rest of the call chain.\n\n**(d)** No — the \"true\" limit is stack size ÷ frame size, which varies per target and per build. 8 is a **policy choice** with company: zcbor's skip path defaults to 8, OpenSSL caps ASN.1 at 30, Bouncy Castle 64, protobuf 100. Pick a cap that binds the input well below what the stack affords, and document why.",
+    refs: ["csapp2", "krc"],
+  },
+  {
+    id: "course-c-ownership",
+    course: "c",
+    lesson: "c-14",
+    kind: "practice",
+    level: "hard",
+    title: "Who frees what when the third child fails",
+    prompt:
+      "A directory's children are built into a sibling list. The dir has three children. Child 1 is fully built (one node). Child 2's subtree build fails after it has already malloc'd two nodes. Child 3 is never reached.\n\n**(a)** Who frees child 2's two nodes, and when?\n**(b)** Who frees child 1's node, and when?\n**(c)** What happens to the directory node itself?\n**(d)** Why does \"each builder frees what it created on failure\" make a double-free impossible here?",
+    hint: "Ownership is a baton: passed up only on success, destroyed in place on failure. Each builder knows only what IT allocated.",
+    solution:
+      "**(a)** Child 2's own builder: it walks its partial subtree and frees the two nodes it malloc'd before returning NULL. It never returns them to the parent.\n\n**(b)** The builder that was assembling the sibling list — it owns child 1's node (it linked it into its list). On receiving NULL from child 2 it frees the siblings it has built so far, which includes child 1, then frees the directory node it allocated and returns NULL.\n\n**(c)** The same sibling-list builder (the directory's builder) frees it — it is the one that `calloc`'d the dir node, so it owns it on every path, success or failure.\n\n**(d)** Because no node is ever reachable from two owners: a builder frees only what it allocated and only after it has decided that path failed; on success it hands ownership upward and never touches the node again. Child 2's builder can't free child 1's node (it never held it), and the parent can't free child 2's nodes (it never received them — NULL came back, not pointers). The cleanup path and the success path each free every node exactly once.",
+    refs: ["csapp3", "krc"],
+  },
 ];
