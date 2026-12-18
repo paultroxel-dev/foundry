@@ -679,4 +679,87 @@ export const COURSE_QUIZZES_B = [
       },
     ],
   },
+  {
+    id: "quiz-c",
+    title: "C on the Metal: types, pointers and parsers",
+    kind: "quiz",
+    track: "Courses",
+    course: "c",
+    accent: "mint",
+    minutes: 9,
+    blurb:
+      "Fixed-width types, pointer arithmetic, the TLV walk and the heap contract — the C II bridge in one pass.",
+    deeper: { label: "Open the C on the Metal course", href: "/courses/c" },
+    questions: [
+      {
+        id: "cq1",
+        kind: "mc",
+        prompt: "A struct contains a `uint8_t`, then a `uint32_t` on a typical 32-bit ABI. What is the offset of the `uint32_t`?",
+        choices: [
+          { id: "a", text: "1 - the fields are packed in declaration order" },
+          { id: "b", text: "4 - natural alignment pads the uint8_t out to 4 bytes" },
+          { id: "c", text: "2 - the compiler aligns to the next even offset" },
+          { id: "d", text: "8 - every member starts on an 8-byte boundary" },
+        ],
+        answer: "b",
+        solution:
+          "A uint32_t wants 4-byte alignment, so the compiler inserts 3 padding bytes after the uint8_t and the uint32_t lands at offset 4. sizeof the struct is 8, not 5.",
+        remedial:
+          "Alignment: a member starts at an offset that is a multiple of its own size (up to the platform max). That padding is why you serialize field by field instead of memcpy-ing a struct to the wire — the wire format has no padding.",
+      },
+      {
+        id: "cq2",
+        kind: "written",
+        prompt:
+          "A TLV record starts with type 0x01, length 0x04, followed by 4 value bytes. It begins at offset 0x10 in a buffer. What offset does the NEXT record start at? Answer in hex with a 0x prefix.",
+        accepted: ["0x16", "16", "0x16 "],
+        solution: "The record is 2 header bytes + 4 value bytes = 6 bytes, so 0x10 + 6 = 0x16.",
+        remedial:
+          "A record's size is 2 + len: the two header bytes (type, length) plus the length's payload. Advancing by anything else is the off-by-one that walks off the buffer.",
+      },
+      {
+        id: "cq3",
+        kind: "mc",
+        prompt: "A directory record claims 8 bytes of payload; its children parse cleanly but consume only 4. Under the exact-fill rule the verdict is:",
+        choices: [
+          { id: "a", text: "silence - the remaining 4 bytes are padding" },
+          { id: "b", text: "a lie - the directory asserted a length the content did not back" },
+          { id: "c", text: "clean - children that fit are enough" },
+          { id: "d", text: "retry with a larger buffer" },
+        ],
+        answer: "b",
+        solution:
+          "The directory asserted a length claim; the content did not fill it. Exact-fill: eaten == len or it is a lie. (Contrast: a trailing stub at the TOP level of a flat stream is silence, because nothing claimed it.)",
+        remedial:
+          "One principle decides both: silence when no claim covers the bytes, a lie when a container's length claimed them and the bytes do not back it. Same bytes, different meaning, decided by the contract that brought you there.",
+      },
+      {
+        id: "cq4",
+        kind: "mc",
+        prompt: "A recursive parser has no depth cap. What attack does that enable, and what is the fix?",
+        choices: [
+          { id: "a", text: "Buffer overflow in the heap; fix by growing the buffer" },
+          { id: "b", text: "Stack exhaustion from attacker-controlled nesting depth; fix with a depth cap (MAX_DEPTH)" },
+          { id: "c", text: "Format-string injection; fix with a sanitizer" },
+          { id: "d", text: "Use-after-free; fix by zeroing pointers" },
+        ],
+        answer: "b",
+        solution:
+          "Nesting depth is attacker input: each level costs stack, so a deeply nested input exhausts it and crashes the parser before any length check finishes. A depth counter with a cap turns the crash into a clean reject. MCUboot's CVE-2026-16668 was exactly this class.",
+        remedial:
+          "Every recursion level pushes a frame. If an attacker controls how deep the input goes, they control how much stack you spend. Cap it — zcbor's skip path defaults to 8, OpenSSL to 30, protobuf to 100.",
+      },
+      {
+        id: "cq5",
+        kind: "written",
+        prompt:
+          "You call fopen() to read a firmware dump. Name the TWO checks that separate a careful file reader from a silent wrong answer.",
+        accepted: ["check the return is not NULL", "check fread count", "check the return value is not null and count of items read"],
+        solution:
+          "fopen returns NULL on failure (missing, unreadable, a directory) - a branch, not a formality. And fread returns the number of items moved, which can be short (EOF or error), so compare the count to what you asked for (and check ferror).",
+        remedial:
+          "Every external resource in C is a branch: fopen NULL, short fread/fwrite, failing fclose (it flushes the buffer to disk and reports the error). Ignoring them gives a tool that confidently analyzes the wrong bytes - which is worse than crashing.",
+      },
+    ],
+  },
 ];

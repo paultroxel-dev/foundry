@@ -320,6 +320,54 @@ export const CHECKPOINTS = [
     ],
   },
   {
+    id: "c",
+    courseId: "c",
+    title: "C on the Metal",
+    pass: 0.7,
+    questions: [
+      Q(
+        "A uint8_t field is followed by a uint32_t in a struct on a 32-bit ABI. The uint32_t starts at offset:",
+        ["1", "2", "4", "8"],
+        2,
+        "Natural alignment pads the uint8_t out to a 4-byte boundary, so the uint32_t lands at offset 4. That padding is why wire formats are serialized field by field."
+      ),
+      Q(
+        "A TLV record is type, length, then that many value bytes. Its total size on the wire is:",
+        ["len", "len + 1", "2 + len", "4 + len"],
+        2,
+        "Two header bytes (type, length) plus the payload: 2 + len. Advancing by anything else walks off the buffer."
+      ),
+      Q(
+        "A recursive parser with no depth cap is vulnerable to:",
+        [
+          "Heap buffer overflow",
+          "Stack exhaustion from attacker-controlled nesting depth",
+          "Format-string injection",
+          "Use-after-free"
+        ],
+        1,
+        "Each recursion level costs stack. If the attacker controls nesting depth, they control stack consumption. A depth counter with a MAX_DEPTH cap turns the crash into a clean reject."
+      ),
+      Q(
+        "fread returns fewer items than you asked for. The correct reading is:",
+        [
+          "Normal - stdio buffers the rest",
+          "End of file or a read error - the buffer is not fully filled, so check ferror and the count",
+          "The file is corrupt",
+          "Nothing - fread always fills the buffer on a valid file"
+        ],
+        1,
+        "fread returns the number of items moved. A short count means EOF or error - your buffer holds fewer valid bytes than you assumed. Check the count and ferror before parsing."
+      ),
+      Q(
+        'atoi(argv[1]) is called with the string "12x". The int it returns is:',
+        ["12", "0", "120", "It sets errno and returns -1"],
+        0,
+        "atoi parses leading digits and stops at the first non-digit, so \"12x\" becomes 12. It also returns 0 for pure garbage, conflating that with a genuine zero. A digit scan rejects it before conversion."
+      ),
+    ],
+  },
+  {
     id: "bench-exam",
     courseId: null,
     title: "Bench exam",
