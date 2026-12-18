@@ -182,6 +182,10 @@ A multimeter is 10 MΩ at DC and useless above a few kHz. It also has a burden v
 
 Maximum power transfer happens when load equals source resistance. For signals you usually want the opposite — a high-impedance load so you measure the source, not a loaded version of it. Know which game you are playing: power (match) or measurement (bridge).
 
+## On the bench with the kit you own
+
+A divider is two resistors and the KD3005D. Dial 3.3 V with the output off, set the current limit to about 100 mA (expected draw plus 50%), power up, and measure the unloaded Vth at the divider output with the bench multimeter. Then attach a 10 kΩ load and watch the same node sag to the number the section above predicts. Both readings take five minutes and turn the 33% error from a paragraph into something you have personally watched happen. The supply's own readout is your second opinion: if its displayed voltage disagrees with the meter by more than about 0.2 V, suspect the leads, not the theorem.
+
 ## Where this bites
 
 Designing a divider with 1 MΩ resistors "to save current" and then wondering why the ADC reads low. The ADC input and any leakage dominate at that impedance.`,
@@ -225,6 +229,12 @@ Rules that actually matter:
 - Place the capacitor close — the loop area is the inductance, not the capacitance.
 - 100 nF ceramic per power pin is the default; bulk 10 µF per rail.
 - Two capacitors of different values in parallel can resonate; a small series resistance (or a single well-chosen part) avoids it.
+
+## On the bench with the kit you own
+
+Charge timing is watchable with the Analog Discovery Studio: set the KD3005D to 3.3 V through a 10 kΩ series resistor into a 100 µF electrolytic, scope the capacitor with a short ground lead, and enable the output. You are watching τ = 1 s in the flesh: 63% at one second, 86% at two, 99.3% at five. Then swap the 10 kΩ for 1 kΩ and see the same curve in fast-forward. When you later do inrush and rail-rise measurements, this is the mental model the numbers land on.
+
+For the decoupling half of the lesson, the Studio's Wavegen can inject a square wave into an RC network and the scope channels can watch both sides of it — a real -3 dB/-45° at the cutoff, on real parts, instead of a textbook Bode sketch.
 
 ## Where this bites
 
@@ -322,6 +332,12 @@ At fc the output is -3 dB (0.707) and 45° shifted. Above it, it falls 20 dB per
 An LC pair rings at \`f = 1/(2π√(LC))\`. Near that frequency the impedance of a parallel LC peaks and of a series LC dips. This is how a crystal sets a clock frequency, how a decoupling network can misbehave, and how a probe's own inductance rings against a pin's capacitance.
 
 ::widget phasor::
+
+## On the bench with the kit you own
+
+Lead-lag is a live measurement, not a phasor diagram. Feed a 1 kHz sine from the Studio's Wavegen through an RC low-pass (say 1 kΩ and 100 nF, cutoff ≈ 1.6 kHz), scope the input and output on two channels, and read the phase shift directly off the screen: at the cutoff it is 45° and the amplitude is 0.707 — the same -3 dB point, measured. Sweep the frequency up tenfold and watch the output fall by about 20 dB while the phase marches toward 90°. One knob turn per decade: first-order behaviour as a moving picture.
+
+The same rig inverted (output taken across R instead of C) flips the sign of the phase relationship — the output now leads the input — which is the fastest way to make "capacitor current leads voltage" stop being a slogan.
 
 ## Where this bites
 

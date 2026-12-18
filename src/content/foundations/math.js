@@ -236,6 +236,12 @@ This is why a scope probe on a ground lead shows spikes when a nearby wire switc
 
 Setting a derivative to zero finds peaks. In practice you use it to see that a filter's response peaks at resonance, that a power transfer is maximised at matched impedance, and that a correlation curve has a maximum where the alignment is right. Reading a graph's slope is the same skill without the symbols.
 
+## On the bench with the kit you own
+
+A raw dV/dt reading is one cursor operation. The Analog Discovery Studio's scope has a derivative math channel: put channel 1 across a 100 µF capacitor being charged through a 10 kΩ resistor from the KD3005D and the math channel shows the exponential decay of current — because \`I = C·dV/dt\`, the derivative trace literally is the capacitor current. One capture connects the symbol to the bench in a way a page of algebra cannot.
+
+The MOSFET pulse adds the power-electronics flavour: when you drive an inductive load, the drain sees \`L·dI/dt\` on every edge, and the scope shows you exactly how steep that edge is in volts per division. Read the edge time off the screen, divide, and you have a number for \`dI/dt\` you measured rather than assumed — the first step of any switching-loss or spike calculation.
+
 ## Where this bites
 
 Units. \`dV/dt\` in volts per second with C in farads gives amps; if you use volts per microsecond you are off by 10^6.`,
@@ -272,6 +278,12 @@ The mean of a signal is its DC level. The RMS value is the equivalent DC that wo
 ## Averaging and noise
 
 Uncorrelated noise adds in quadrature, so averaging N measurements reduces noise by \`√N\`: 100 averages buys 10× better SNR, 10,000 buys 100×. That is the entire justification for capturing thousands of power traces. Signal adds linearly, noise adds in quadrature, so the ratio improves as the square root of the count.
+
+## On the bench with the kit you own
+
+RMS is measurable, not just quotable. Feed a sine from the Studio's Wavegen into a 100 Ω resistor, measure the resistor's DC-equivalent heating two ways: the scope's automated RMS readout, and peak-to-peak divided by 2√2. They agree, and the fact that they do is the definition of RMS working. Then switch the waveform to a square and watch RMS equal the amplitude — the number changed because the shape changed, not the meter.
+
+Inrush is the integral in one power-up. Enable the KD3005D into a board with bulk capacitance with the current limit generously high and the supply's readout in view: the current spike you see before the rail settles is the reservoir caps charging — charge as the integral of current, spent in milliseconds. When you later do a deliberate power-on/OCP characterisation of this supply, this is the quantity you are wrangling.
 
 ## Where this bites
 

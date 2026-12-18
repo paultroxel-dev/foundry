@@ -466,6 +466,16 @@ A near-field probe is a deliberate, small loop. Its output is proportional to th
 
 Bandwidth matters: the loop's own inductance and the cable's capacitance set a resonance. A probe that rings at 300 MHz is reporting its own resonance, not the target's emission.
 
+## Predict, then compare
+
+Before reading on, commit to an answer for each of these. Both are one-loop circuits with a bar magnet; the only difference is what is moving.
+
+Case A: hold a magnet still beside a stationary loop. What current flows?
+
+Case B: move the same magnet away from the loop at constant speed. What current flows, and in which direction?
+
+Now contrast them. Case A: nothing is changing, dΦ/dt is zero, no current. Case B: flux is decreasing through the loop, so the induced current flows to oppose the loss — it flows in the direction that makes its own field point the same way as the departing magnet's field, holding the flux up. Getting the direction right means identifying the change first and only then opposing it. Learners in a controlled study who worked pairs of cases like these before formal instruction made measurably better qualitative predictions and fewer direction errors than learners who started from the formal law. The contrast is the teaching.
+
 ## Where this bites
 
 Two boards, same firmware, one fails EMC. The difference is often one cable's loop area. Look at the harness before redesigning the board.`,

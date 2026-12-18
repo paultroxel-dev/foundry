@@ -76,6 +76,14 @@ Inside the flip-flop, two inverters are cross-coupled. If the input arrives at t
 
 Never feed an asynchronous signal straight into logic. Pass it through two flip-flops in series (a two-flop synchroniser) clocked by the destination clock. The first may go metastable; the second has a full clock period to resolve. Add a third for very fast clocks or high reliability.
 
+## Confusion you should expect in yourself
+
+Two documented traps, from learner studies of exactly this material:
+
+**Latch versus flip-flop.** Students asked to describe clocked-latch timing overwhelmingly describe a positive-edge-triggered flip-flop instead — in one study, no student asked to identify a displayed positively clocked D latch got it right, and on a latch waveform question, 40% answered correctly while 30% picked the edge-triggered answer. A latch is transparent while its enable is active: output follows input continuously. A flip-flop samples only at the edge. If you find yourself assuming everything samples on the edge, you have swapped the latch for the flop — the documented failure mode.
+
+**Stored state versus circuit output.** The state stored inside an edge-triggered circuit changes only at clock edges, but the circuit's output can also move whenever its inputs move. Treating "what the waveform shows" as "what the state is" conflates the two — a second documented confusion. Watch the clock edge for the state; watch everything for the behaviour.
+
 \`\`\`verilog
 always @(posedge clk) begin
   sync1 <= async_in;   // may be metastable

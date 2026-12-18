@@ -133,4 +133,69 @@ export const DRILLS_MORE = [
       };
     },
   },
+  {
+    id: "integral-variable",
+    title: "Integral, Variable Bounds",
+    icon: "gauge",
+    accent: "violet",
+    blurb: "The capacitor charges through a changing rail, not a fixed one. Integrate the variable.",
+    seconds: 90,
+    generate: () => {
+      const c = pick([1, 4.7, 10, 47]); // µF
+      const r = pick([1, 2.2, 4.7, 10]); // kΩ
+      const v = pick([3.3, 5, 12]);
+      const tau = r * 1e3 * c * 1e-6;
+      const qTotal = c * 1e-6 * v;
+      // Charge delivered in one time constant: V*C*(1 - 1/e) ≈ 63.2%
+      const qOne = qTotal * 0.632;
+      const ans = qOne * 1e6; // µC
+      return {
+        prompt: `A ${c}µF cap charges from ${v}V through ${r}kΩ. Charge delivered after one time constant (µC)?`,
+        answer: String(Number(ans.toFixed(2))),
+        numeric: true,
+        tolerance: Math.max(0.05, ans * 0.02),
+        hint: "Q(t) = C·V·(1 − e^(−t/τ)). At t = τ, that is 63.2% of the total.",
+        format: "µC, within 2%",
+      };
+    },
+  },
+  {
+    id: "covariation",
+    title: "Covariation Reading",
+    icon: "wave",
+    accent: "ember",
+    blurb: "If the rail rises, does the spike shrink or grow? Say the direction before the number.",
+    seconds: 60,
+    generate: () => {
+      const cases = [
+        {
+          q: "Rail rise time slows 10× (same ΔV). Does inrush peak current rise or fall?",
+          a: "fall",
+          h: "I = C·ΔV/Δt. Stretch Δt with ΔV fixed and the quotient shrinks.",
+        },
+        {
+          q: "Decoupling capacitance doubles at fixed load-current spike. Does the rail dip grow or shrink?",
+          a: "shrink",
+          h: "I = C·dV/dt: same current over more C is a smaller dV/dt.",
+        },
+        {
+          q: "Probe ground lead gets longer (more loop inductance). Does visible ringing grow or shrink?",
+          a: "grow",
+          h: "More L means a lower, sharper resonance the probe happily shows you.",
+        },
+        {
+          q: "Same RC charged for a fixed 1 ms, then R doubles. Is the cap now more or less charged at that same 1 ms mark?",
+          a: "less",
+          h: "Reaching the same fraction now takes twice as long: at fixed absolute time you are at an earlier fraction.",
+        },
+      ];
+      const c = pick(cases);
+      return {
+        prompt: c.q,
+        answer: c.a,
+        hint: c.h,
+        format: "rise or fall / grow or shrink",
+      };
+    },
+  },
 ];
