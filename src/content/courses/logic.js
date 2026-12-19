@@ -57,13 +57,13 @@ Groups must be rectangular, must be a power of two in size, and should be as lar
 
 ## Worked example
 
-Take \`F(A,B,C) = Σ(0,1,2,5,6,7)\`. Canonical SOP is six three-literal terms, eighteen literals. On a K-map the 1s sit at \`000, 001, 010, 101, 110, 111\`. Three pairs are available: \`{0,1}\` gives \`A'B'\`, \`{2,6}\` gives \`BC'\`, and \`{5,7}\` gives \`AC\`. Those three cover all six minterms:
+Take \`F(A,B,C) = Σ(0,1,2,5,6,7)\`. Canonical SOP is six three-literal terms, eighteen literals. On a K-map the 1s sit at \`000, 001, 010, 101, 110, 111\`. Six prime implicants exist: \`{0,1}\` gives \`A'B'\`, \`{0,2}\` gives \`A'C'\`, \`{1,5}\` gives \`B'C\`, \`{2,6}\` gives \`BC'\`, \`{5,7}\` gives \`AC\`, and \`{6,7}\` gives \`AB\`. Two different minimal covers of three pairs each exist. One is \`{0,1}\`, \`{2,6}\`, \`{5,7}\` — those three cover all six minterms:
 
 \`\`\`
 F = A'B' + BC' + AC
 \`\`\`
 
-Six literals instead of eighteen. Note that a fourth valid grouping exists (\`{0,2} = A'C'\` with \`{1,5} = BC\` and \`{6,7} = AB\`), so the minimal answer is not unique. Both are correct; pick the one whose terms map to the cells you have.
+Six literals instead of eighteen. The second minimal cover is the other three primes (\`{0,2} = A'C'\`, \`{1,5} = B'C\` and \`{6,7} = AB\`), so the minimal answer is not unique. Both are correct; pick the one whose terms map to the cells you have.
 
 ::widget kmap::
 

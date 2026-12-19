@@ -52,8 +52,8 @@ export const LAB_STEPS = {
       kind: "choice",
       q: "Enable minterms 0, 1, 2, 5, 6, 7 on a three-variable map. How many prime implicants does it have?",
       options: ["2", "3", "4", "6"],
-      answer: 2,
-      why: "A'B' (0,1), B'C (1,5), AB (6,7) and BC' (2,6). Four terms, each essential because it is the only cover for one cell.",
+      answer: 3,
+      why: "Six: A'B' (0,1), A'C' (0,2), B'C (1,5), BC' (2,6), AC (5,7) and AB (6,7). None is essential — every 1 is covered by two primes, so two minimal covers exist: A'B' + BC' + AC and A'C' + B'C + AB.",
     },
     {
       kind: "choice",
@@ -67,7 +67,7 @@ export const LAB_STEPS = {
       q: "Set a single full row of the map. How many variables drop out of the resulting term?",
       options: ["0", "1", "2", "3"],
       answer: 2,
-      why: "A row spans two cells in a 3-variable map, so one variable is absorbed; the two remaining define the row. A four-cell group drops two variables.",
+      why: "A row in a 3-variable map spans four cells, so two variables drop out and only the one that defines the row remains (A' for the A=0 row). A two-cell pair drops one variable.",
     },
   ],
   "register-machine": [
