@@ -83,3 +83,24 @@ rather than duplicating the text.
     incident. Ruling 7's substance stands: the handoff is still *earned* by the
     thread state (a sweep first, no inferring from phrasing alone); only the
     trigger phrase is widened to include "continue".
+
+---
+
+## 2026-12-19 — checkpoint pass-mark calibration (Paul, laptop thread)
+
+18. **Checkpoint pass-mark calibration: round, not ceil.** Disk fact (2026-12-19,
+    `src/content/checkpoints.js`): 12 of 15 checkpoints are 3-question
+    (signals, circuits, cfw, logic, surface, firmware, sidechannel, faults,
+    ctfcraft, calculus, diffeq, physics-em). With `pass: 0.7` and
+    `passMark = Math.ceil(total * pass)`, those 12 are all-or-nothing
+    (ceil(2.1) = 3). `c` and `c-ii` are 5-question -> 4 to pass; `bench-exam`
+    is 12-question at `pass: 0.8` -> 10. **Verdict: passMark becomes
+    `Math.round(total * pass)`** (`src/components/checkpoints/QuizRunner.jsx`).
+    Effect: the 12 three-question checkpoints pass at 2/3; 5-question and
+    bench-exam marks are unchanged (round(3.5) = 4, round(9.6) = 10). A
+    checkpoint is a gate, not a perfection trial; the explanation screen is
+    where the teaching happens. Rejected: keeping all-or-nothing on 3-question
+    gates (turns 12 of 15 gates into perfect-score-or-retry).
+    Handoff correction carried by this ruling: v17 said 10 three-question
+    checkpoints and listed c-ii among them; disk says 12, and c-ii is
+    5-question (c and c-ii both passMark 4).

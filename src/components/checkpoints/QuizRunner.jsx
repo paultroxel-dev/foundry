@@ -12,7 +12,7 @@ export default function QuizRunner({ checkpoint }) {
     (sum, q, i) => sum + (answers[i] === q.answer ? 1 : 0),
     0
   );
-  const passMark = Math.ceil(total * (checkpoint.pass ?? 0.7));
+  const passMark = Math.round(total * (checkpoint.pass ?? 0.7));
   const passed = score >= passMark;
   const previous = checkpointState(checkpoint.id);
 
