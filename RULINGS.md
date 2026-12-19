@@ -104,3 +104,24 @@ rather than duplicating the text.
     Handoff correction carried by this ruling: v17 said 10 three-question
     checkpoints and listed c-ii among them; disk says 12, and c-ii is
     5-question (c and c-ii both passMark 4).
+
+---
+
+## 2026-12-19 — lecture video per lesson (Paul, laptop thread)
+
+19. **Every lesson carries at least one verified lecture; never a borrowed default.**
+    Disk fact: `src/content/media.js` `LESSON_VIDEO` now maps every lesson id
+    in the curriculum to a lecture (114 entries); the 115th (`cw-05`) carries
+    its own `lesson.video`. Every URL was checked against YouTube's oEmbed
+    endpoint (200, channel + title matched) before being written down — no
+    guessed ids, no search-result titles copied blindly.
+    - The old `courseVideo()` fallback `|| EDU_VIDEO.benEater` is gone: an
+      unmapped course yields `null`, and the lesson page renders no video card
+      rather than a wrong one. Precedence is
+      `lesson.video -> lessonVideo(lesson.id) -> courseVideo(course)`.
+    - CSP `img-src` now allows `https://i.ytimg.com https://i.vimeocdn.com`
+      (it was `'self' data:`, which is why every video card showed alt text —
+      the "dead Ben Eater embed" was a blocked thumbnail, not a dead link).
+    - Standing rule: a lesson without a lecture is incomplete. Adding a lesson
+      means adding its lecture (one minimum; more than one when the topic
+      earns it), verified via oEmbed first.
