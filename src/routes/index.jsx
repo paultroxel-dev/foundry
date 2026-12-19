@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   BookOpen,
   CircuitBoard,
+  Compass,
   Cpu,
   Dumbbell,
   Flag,
@@ -13,7 +14,9 @@ import {
   Library,
   Radar,
   Rss,
+  Sparkles,
   Sigma,
+  Terminal,
   Volume2,
   Waves,
   Zap,
@@ -53,10 +56,13 @@ const STATS = [
 ];
 
 const TRACK_ICONS = {
-  foundations: Layers,
+  code: Terminal,
+  eecore: CircuitBoard,
+  integrations: Compass,
   physical: CircuitBoard,
   firmware: Cpu,
   analysis: Radar,
+  craft: Sparkles,
 };
 
 const ACCENT_TEXT = {
@@ -68,10 +74,13 @@ const ACCENT_TEXT = {
 };
 
 const TRACK_BLURB = {
-  foundations: "Close the gaps a degree leaves. ODEs, pointers, transients, state machines.",
+  code: "Languages the metal understands. The terminal and the C under everything.",
+  eecore: "The circuit and logic fundamentals a board sits on.",
+  integrations: "A core subject, aimed straight at hardware security.",
   physical: "The attack surface you can put a probe on. Ports, boot chains, extraction.",
   firmware: "Read the code nobody meant you to read, then make it run somewhere else.",
   analysis: "Extract secrets from physics. Power, EM, timing, and a well-aimed glitch.",
+  craft: "The tools and habits that change how the work gets done.",
 };
 
 const TRACKS = CURRICULUM_TRACKS.map((t, i) => ({

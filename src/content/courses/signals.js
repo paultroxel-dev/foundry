@@ -1,6 +1,6 @@
 export default {
   id: "signals",
-  track: "foundations",
+  track: "integrations",
   title: "Signals, Sampling & Differential Equations",
   short: "Signals & ODEs",
   blurb:

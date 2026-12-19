@@ -1,6 +1,6 @@
 export default {
   id: "circuits",
-  track: "foundations",
+  track: "integrations",
   title: "Circuit Analysis for Attackers",
   short: "Circuit Analysis",
   blurb:

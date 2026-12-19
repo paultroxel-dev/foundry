@@ -1,6 +1,6 @@
 export default {
   id: "cfw",
-  track: "foundations",
+  track: "integrations",
   title: "C for Firmware: Memory, Pointers & Undefined Behaviour",
   short: "C for Firmware",
   blurb:

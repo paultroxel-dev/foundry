@@ -4,7 +4,7 @@
 
 export default {
   id: "linuxcli",
-  track: "foundations",
+  track: "code",
   title: "Linux Command Line: From Prompt to Pipeline",
   short: "Linux CLI",
   blurb:

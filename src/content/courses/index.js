@@ -18,9 +18,21 @@ import career from "./career";
 
 export const TRACKS = [
   {
-    id: "foundations",
-    label: "Foundations",
-    blurb: "Close the gaps a degree leaves behind.",
+    id: "code",
+    label: "Code",
+    blurb: "Languages the metal understands. The terminal and the C that sits under everything.",
+    accent: "mint",
+  },
+  {
+    id: "eecore",
+    label: "EE Core",
+    blurb: "The circuit and logic fundamentals a board sits on.",
+    accent: "azure",
+  },
+  {
+    id: "integrations",
+    label: "Integrations",
+    blurb: "A core subject, aimed straight at hardware security.",
     accent: "azure",
   },
   {
@@ -42,18 +54,55 @@ export const TRACKS = [
     accent: "violet",
   },
   {
-    id: "programming",
-    label: "Programming",
-    blurb: "Languages the metal understands.",
-    accent: "mint",
-  },
-  {
     id: "craft",
-    label: "Craft",
-    blurb: "The tools that change how the work gets done.",
+    label: "Craft & Career",
+    blurb: "The tools and the habits that change how the work gets done.",
     accent: "azure",
   },
 ];
+
+// Integration courses queued but not yet poured: shown as tiles, not links.
+// One core subject -> one hardware-security payoff. Pure twins live in the
+// /foundations library (or the 5-school roster).
+export const QUEUED_INTEGRATIONS = [
+  {
+    id: "timing-clocks",
+    short: "Timing & Clocks",
+    blurb: "Setup, hold, metastability and clock-domain crossing — read as the fault-injection window.",
+    integrates: "Digital timing",
+    payoff: "Clock glitching, fault windows, races",
+    icon: "signal",
+    accent: "azure",
+  },
+  {
+    id: "stats-sidechannel",
+    short: "Statistics for Side-Channel",
+    blurb: "Variance, correlation and hypothesis tests — the maths behind CPA, DPA and template attacks.",
+    integrates: "Probability & statistics",
+    payoff: "CPA/DPA, SNR, trace alignment",
+    icon: "radar",
+    accent: "violet",
+  },
+  {
+    id: "source-to-silicon",
+    short: "From Source to Silicon",
+    blurb: "Compilers, linkers, sections and symbols — reading a firmware image the way the build saw it.",
+    integrates: "Compilers & linkers",
+    payoff: "Finding main, patching, relocations",
+    icon: "binary",
+    accent: "amber",
+  },
+  {
+    id: "instrumentation",
+    short: "Instrumentation & Measurement",
+    blurb: "Probes, loading, triggering — why the probe lies, and how to trust a measurement.",
+    integrates: "Signals & measurement",
+    payoff: "Scope and logic-analyzer probing",
+    icon: "gauge",
+    accent: "mint",
+  },
+];
+
 
 export const COURSES = [
   signals,

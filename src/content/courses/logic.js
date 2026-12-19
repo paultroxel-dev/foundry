@@ -1,6 +1,6 @@
 export default {
   id: "logic",
-  track: "foundations",
+  track: "eecore",
   title: "Logic Design Refresher: Gates to State Machines",
   short: "Logic Design",
   blurb:

@@ -1,6 +1,6 @@
 export default {
   id: "ctfcraft",
-  track: "analysis",
+  track: "craft",
   title: "CTF Craft: Solving Under Pressure",
   short: "CTF Craft",
   blurb:

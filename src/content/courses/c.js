@@ -4,7 +4,7 @@
 
 export default {
   id: "c",
-  track: "programming",
+  track: "code",
   title: "C on the Metal",
   short: "C",
   blurb:

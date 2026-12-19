@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, Check, Clock, Search } from "lucide-react";
-import { ALL_LESSONS, COURSES, CURRICULUM_STATS, TRACKS } from "@/content/courses";
+import { ALL_LESSONS, COURSES, CURRICULUM_STATS, QUEUED_INTEGRATIONS, TRACKS } from "@/content/courses";
 import { useProgress } from "@/lib/progress";
 import { ACCENT_TEXT, iconFor } from "@/lib/icons";
 
@@ -13,7 +13,7 @@ export const Route = createFileRoute("/learn/")({
       {
         name: "description",
         content:
-          `${COURSES.length} courses across foundations, board-level buses, debug ports, firmware reversing and side-channel analysis. Lesson by lesson, with a reader on every page.`,
+          `${COURSES.length} courses across code, EE core, integrations, board-level buses, debug ports, firmware reversing and side-channel analysis. Lesson by lesson, with a reader on every page.`,
       },
     ],
   }),
@@ -155,6 +155,35 @@ function Learn() {
                     </Link>
                   );
                 })}
+
+                {track.id === "integrations" &&
+                  QUEUED_INTEGRATIONS.map((q) => {
+                    const QIcon = iconFor(q.icon);
+                    return (
+                      <div
+                        key={q.id}
+                        className="flex flex-col justify-between rounded-2xl border border-dashed border-white/[0.10] bg-white/[0.01] p-5 opacity-70"
+                      >
+                        <div>
+                          <div className="flex items-start justify-between">
+                            <QIcon className={`h-[18px] w-[18px] ${ACCENT_TEXT[q.accent] || "text-mint"}`} />
+                            <span className="rounded-full border border-white/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-white/35">
+                              queued
+                            </span>
+                          </div>
+                          <h3 className="mt-6 font-heading text-[15px] leading-snug tracking-tight text-foreground/80">
+                            {q.short}
+                          </h3>
+                          <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
+                            {q.blurb}
+                          </p>
+                        </div>
+                        <p className="mt-6 font-mono text-[9px] uppercase tracking-[0.12em] text-white/25">
+                          {q.integrates} → {q.payoff}
+                        </p>
+                      </div>
+                    );
+                  })}
               </div>
             </section>
           );
