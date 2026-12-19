@@ -94,11 +94,16 @@ function Learn() {
       )}
 
       <div className="mt-12 grid gap-14">
-        {TRACKS.map((track) => {
+        {TRACKS.map((track, ti) => {
           const courses = COURSES.filter((c) => c.track === track.id);
           if (!courses.length) return null;
           return (
             <section key={track.id} id={track.id} className="scroll-mt-24">
+              {(ti === 0 || TRACKS[ti - 1].school !== track.school) && track.school && (
+                <p className="mb-2 font-mono text-[9.5px] uppercase tracking-[0.18em] text-white/25">
+                  {track.school}
+                </p>
+              )}
               <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-white/[0.07] pb-4">
                 <div className="flex items-baseline gap-3">
                   <h2 className="font-heading text-lg font-medium tracking-tight text-foreground">
@@ -179,7 +184,18 @@ function Learn() {
                           </p>
                         </div>
                         <p className="mt-6 font-mono text-[9px] uppercase tracking-[0.12em] text-white/25">
-                          {q.integrates} → {q.payoff}
+                          {q.twinSubject ? (
+                            <Link
+                              to="/foundations/$subjectId"
+                              params={{ subjectId: q.twinSubject }}
+                              className="text-mint/70 hover:text-mint hover:underline"
+                            >
+                              {q.integrates}
+                            </Link>
+                          ) : (
+                            q.integrates
+                          )}{" "}
+                          → {q.payoff}
                         </p>
                       </div>
                     );

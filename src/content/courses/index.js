@@ -20,42 +20,49 @@ export const TRACKS = [
   {
     id: "code",
     label: "Code",
+    school: "School of Code",
     blurb: "Languages the metal understands. The terminal and the C that sits under everything.",
     accent: "mint",
   },
   {
     id: "eecore",
     label: "EE Core",
+    school: "School of EE Core",
     blurb: "The circuit and logic fundamentals a board sits on.",
     accent: "azure",
   },
   {
     id: "integrations",
     label: "Integrations",
+    school: "Integrations",
     blurb: "A core subject, aimed straight at hardware security.",
     accent: "azure",
   },
   {
     id: "physical",
     label: "Physical",
+    school: "School of Hardware Security",
     blurb: "The attack surface you can put a probe on.",
     accent: "mint",
   },
   {
     id: "firmware",
     label: "Firmware",
+    school: "School of Hardware Security",
     blurb: "Read the code nobody meant you to read.",
     accent: "amber",
   },
   {
     id: "analysis",
     label: "Analysis",
+    school: "School of Hardware Security",
     blurb: "Extract secrets from physics.",
     accent: "violet",
   },
   {
     id: "craft",
     label: "Craft & Career",
+    school: "School of Craft & Career",
     blurb: "The tools and the habits that change how the work gets done.",
     accent: "azure",
   },
@@ -70,6 +77,7 @@ export const QUEUED_INTEGRATIONS = [
     short: "Timing & Clocks",
     blurb: "Setup, hold, metastability and clock-domain crossing — read as the fault-injection window.",
     integrates: "Digital timing",
+    twinSubject: "timing",
     payoff: "Clock glitching, fault windows, races",
     icon: "signal",
     accent: "azure",
@@ -79,6 +87,7 @@ export const QUEUED_INTEGRATIONS = [
     short: "Statistics for Side-Channel",
     blurb: "Variance, correlation and hypothesis tests — the maths behind CPA, DPA and template attacks.",
     integrates: "Probability & statistics",
+    twinSubject: "math",
     payoff: "CPA/DPA, SNR, trace alignment",
     icon: "radar",
     accent: "violet",
@@ -88,6 +97,7 @@ export const QUEUED_INTEGRATIONS = [
     short: "From Source to Silicon",
     blurb: "Compilers, linkers, sections and symbols — reading a firmware image the way the build saw it.",
     integrates: "Compilers & linkers",
+    twinSubject: "programming",
     payoff: "Finding main, patching, relocations",
     icon: "binary",
     accent: "amber",
@@ -97,12 +107,25 @@ export const QUEUED_INTEGRATIONS = [
     short: "Instrumentation & Measurement",
     blurb: "Probes, loading, triggering — why the probe lies, and how to trust a measurement.",
     integrates: "Signals & measurement",
+    twinSubject: "signals",
     payoff: "Scope and logic-analyzer probing",
     icon: "gauge",
     accent: "mint",
   },
 ];
 
+
+
+// The five-school frame (v11 ruling): tracks are sub-groups inside a school.
+// The School of Mathematics lives in the /foundations library (no course
+// track yet); Integrations cross-cuts the rest.
+export const SCHOOLS = [
+  { id: "code", label: "School of Code", tracks: ["code"] },
+  { id: "eecore", label: "School of EE Core", tracks: ["eecore"] },
+  { id: "security", label: "School of Hardware Security", tracks: ["physical", "firmware", "analysis"] },
+  { id: "craft", label: "School of Craft & Career", tracks: ["craft"] },
+  { id: "integrations", label: "Integrations", tracks: ["integrations"] },
+];
 
 export const COURSES = [
   signals,

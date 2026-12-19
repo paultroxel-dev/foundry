@@ -1,6 +1,7 @@
 export default {
   id: "circuits",
   track: "integrations",
+  twin: { kind: "subject", id: "electrical", label: "Electrical engineering" },
   title: "Circuit Analysis for Attackers",
   short: "Circuit Analysis",
   blurb:

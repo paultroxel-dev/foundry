@@ -69,6 +69,28 @@ function CoursePage() {
           <p className="mt-4 font-mono text-[10.5px] uppercase tracking-[0.12em] text-white/25">
             assumes · {course.prereq}
           </p>
+          {course.twin && (
+            <p className="mt-3 text-[12.5px] text-muted-foreground">
+              Pure twin:{" "}
+              {course.twin.kind === "subject" ? (
+                <Link
+                  to="/foundations/$subjectId"
+                  params={{ subjectId: course.twin.id }}
+                  className="text-mint hover:underline"
+                >
+                  {course.twin.label}
+                </Link>
+              ) : (
+                <Link
+                  to="/courses/$courseId"
+                  params={{ courseId: course.twin.id }}
+                  className="text-mint hover:underline"
+                >
+                  {course.twin.label}
+                </Link>
+              )}
+            </p>
+          )}
 
           <BeginnerRamp
             text={`${course.title} ${course.blurb} ${course.prereq}`}

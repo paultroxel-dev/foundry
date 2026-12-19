@@ -1,6 +1,7 @@
 export default {
   id: "signals",
   track: "integrations",
+  twin: { kind: "subject", id: "signals", label: "Signals & measurement" },
   title: "Signals, Sampling & Differential Equations",
   short: "Signals & ODEs",
   blurb:
