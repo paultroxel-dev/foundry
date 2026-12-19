@@ -23,7 +23,7 @@ export function wrapWithSecurityHeaders(fetchHandler) {
         "default-src 'self'",
         "script-src 'self' 'unsafe-inline'",
         "style-src 'self' 'unsafe-inline'",
-        "img-src 'self' data:",
+        "img-src 'self' data: https://i.ytimg.com https://i.vimeocdn.com",
         "font-src 'self'",
         "connect-src 'self'",
         "object-src 'none'",

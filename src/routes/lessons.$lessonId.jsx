@@ -14,7 +14,7 @@ import Reader from "@/components/Reader";
 import { getLesson, getCourse, lessonNeighbours } from "@/content/courses";
 import { useProgress } from "@/lib/progress";
 import VideoEmbed from "@/components/media/VideoEmbed";
-import { courseVideo } from "@/content/media";
+import { courseVideo, lessonVideo } from "@/content/media";
 
 export const Route = createFileRoute("/lessons/$lessonId")({
   head: ({ params }) => {
@@ -62,8 +62,9 @@ function LessonPage() {
   const courseQuiz = lessonQuiz ? null : quizForCourse(lesson.courseId);
   const { prev, next } = lessonNeighbours(lesson.id);
   const done = Boolean(progress.lessons[lesson.id]?.done);
-  // A lesson can name its own lecture; otherwise the course's one stands in.
-  const lecture = lesson.video || courseVideo(course);
+  // A lesson can name its own lecture; otherwise a seeded per-lesson lecture,
+  // otherwise the course's one. Never a wrong default.
+  const lecture = lesson.video || lessonVideo(lesson.id) || courseVideo(course);
 
   return (
     <div className="mx-auto max-w-[1180px] px-5 pb-24 pt-10 lg:px-10">
@@ -102,11 +103,13 @@ function LessonPage() {
             <Reader text={lesson.body} label={`Read “${lesson.title}” aloud`} />
           </div>
 
-          <VideoEmbed
-            url={lecture.url}
-            caption={`External lecture · ${lecture.channel} — ${lecture.title}`}
-            className="mt-8 max-w-md"
-          />
+          {lecture && (
+            <VideoEmbed
+              url={lecture.url}
+              caption={`External lecture · ${lecture.channel} — ${lecture.title}`}
+              className="mt-8 max-w-md"
+            />
+          )}
 
           <div className="mt-8">
             <LessonBody body={lesson.body} lessonId={lesson.id} />

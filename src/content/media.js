@@ -262,9 +262,54 @@ export function sopVideo(sop) {
   return SOP_VIDEO[sop.category] || EDU_VIDEO.scope;
 }
 
+// Per-lesson lectures, keyed by lesson id. Every entry here was checked
+// against YouTube's oEmbed endpoint (200 + matching channel/title) before it
+// was written down; a missing id means "no lecture yet", not "use a random one".
+// Seed: the Foundations track (logic, circuits, signals, cfw, linuxcli).
+const LESSON_VIDEO = {
+  // logic
+  "log-01": V("The Organic Chemistry Tutor", "Introduction to Karnaugh Maps — Combinational Logic Circuits, Functions & Truth Tables", "https://www.youtube.com/watch?v=RO5alU6PpSU"),
+  "log-02": V("element14 presents", "How Combinational Logic Devices Work — The Learning Circuit", "https://www.youtube.com/watch?v=gsmB7J72Tgc"),
+  "log-03": V("nandland", "Setup, Hold, Propagation Delay, Timing Errors, Metastability in FPGA", "https://www.youtube.com/watch?v=2V41i4xVTZ8"),
+  "log-04": V("ALL ABOUT ELECTRONICS", "Finite State Machine Explained — Mealy Machine and Moore Machine", "https://www.youtube.com/watch?v=kb-Ww8HaHuE"),
+
+  // circuits
+  "cir-01": V("CircuitBread", "Thevenin Equivalent Circuits — Basic Circuits", "https://www.youtube.com/watch?v=vT92Sdb1Q0g"),
+  "cir-02": V("CircuitBread", "What Are First-Order Circuits? RC and RL Circuits Explained", "https://www.youtube.com/watch?v=DO3bH8eTLKs"),
+  "cir-03": V("Eugene Khutoryansky", "Transmission Lines — Signal Transmission and Reflection", "https://www.youtube.com/watch?v=ozeYaikI11g"),
+  "cir-04": V("Digital Logic & Programming", "EELE 461-561 Lecture — Ground Bounce", "https://www.youtube.com/watch?v=dflJjQs_43o"),
+
+  // signals
+  "sig-01": V("Khan Academy", "RC step response — intuition", "https://www.youtube.com/watch?v=zfqJRZyeGRE"),
+  "sig-02": V("3Blue1Brown", "But what is a convolution?", "https://www.youtube.com/watch?v=KuXjwB4LzSA"),
+  "sig-03": V("3Blue1Brown", "But what is the Fourier Transform? A visual introduction", "https://www.youtube.com/watch?v=spUNpyF58BY"),
+  "sig-04": V("StatQuest with Josh Starmer", "Pearson's Correlation, Clearly Explained!!!", "https://www.youtube.com/watch?v=xZ_z8KWkhXE"),
+  "sig-05": V("Keysight Labs", "How to Decrease Noise in your Signals", "https://www.youtube.com/watch?v=sWPRAKayC3g"),
+
+  // cfw — C for firmware
+  "cfw-01": V("Artful Bytes", "How Microcontroller Memory Works — Embedded System Project Series #16", "https://www.youtube.com/watch?v=hyIEUCIVhQQ"),
+  "cfw-02": V("Return Zero", "sizeof and Arrays in C — Counting Elements and the Array Decay Trap", "https://www.youtube.com/watch?v=MhptO9lC2Gc"),
+  "cfw-03": V("Jacob Sorber", "Struct packing: No, you're not going crazy.", "https://www.youtube.com/watch?v=grk4QUDveFw"),
+  "cfw-04": V("VoidEmbedded", "Volatile in Embedded C — Why volatile is Critical in Embedded C", "https://www.youtube.com/watch?v=RFKnH7fszI0"),
+  "cfw-05": V("HeapSmith", "Undefined Behavior: The Code Your Compiler Is Allowed to Delete", "https://www.youtube.com/watch?v=W8Zt0eCXALk"),
+
+  // linuxcli
+  "cli-01": V("freeCodeCamp.org", "The 50 Most Popular Linux & Terminal Commands — Full Course for Beginners", "https://www.youtube.com/watch?v=ZtqBQ68cfJc"),
+  "cli-02": V("Travis Media", "Linux File Permissions in 5 Minutes", "https://www.youtube.com/watch?v=LnKoncbQBsM"),
+  "cli-03": V("Gary Explains", "Linux Terminal Commands: Pipes and Redirection", "https://www.youtube.com/watch?v=oyc_6UfoW3w"),
+};
+
+/** The lecture attached to one lesson, or null when none has been seeded yet. */
+export function lessonVideo(lessonId) {
+  return LESSON_VIDEO[lessonId] || null;
+}
+
 export function courseVideo(course) {
-  if (!course) return EDU_VIDEO.benEater;
-  return COURSE_VIDEO[course.id] || CATEGORY_VIDEO[course.track] || EDU_VIDEO.benEater;
+  if (!course) return null;
+  // An unmapped course has NO lecture — never fall back to someone else's
+  // video. The old `|| EDU_VIDEO.benEater` fallback is what put a Ben Eater
+  // 8-bit-computer clip on every lesson in courses without an entry.
+  return COURSE_VIDEO[course.id] || CATEGORY_VIDEO[course.track] || null;
 }
 
 export function entryVideo(entry) {
