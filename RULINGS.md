@@ -71,3 +71,15 @@ rather than duplicating the text.
     in the set. Re-bucket or add a bus case when forensics-cases.js is built.
 16. **`sdnext/` is not Foundry work — out of the repo.** Moved to `~/sdnext`
     (7.3 G; venv shebangs and pyvenv.cfg repaired). Not tracked, not gitignored.
+
+---
+
+## 2026-12-18 — handoff-gate amendment (Paul, laptop thread)
+
+17. **Amendment to ruling 7 (handoff gate).** From 2026-12-18 onward, a plain
+    "continue" from Paul authorises drafting the handoff when the handoff is the
+    next logical step of the thread — it no longer requires the explicit
+    "stream complete" wording that ruling 7 mandated after the void-draft
+    incident. Ruling 7's substance stands: the handoff is still *earned* by the
+    thread state (a sweep first, no inferring from phrasing alone); only the
+    trigger phrase is widened to include "continue".
