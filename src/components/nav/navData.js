@@ -1,11 +1,11 @@
 import {
   BookMarked,
-  Code2,
   BookOpen,
   Camera,
   CircuitBoard,
   ClipboardCheck,
   ClipboardList,
+  Code2,
   Compass,
   Cpu,
   Dumbbell,
@@ -26,21 +26,22 @@ import {
   Sparkles,
   Target,
   Terminal,
-  Workflow,
   Wrench,
 } from "lucide-react";
 
-// Five groups, three columns max, no column longer than five rows. Programming
-// gets its own group: six language courses plus the judge gym for free practice. The menu is a
-// way in, not an index: lists that are really filters (foundation subjects,
-// course tracks, lab disciplines) live on the page that owns them, where the
-// reader can see the results beside the filter.
+// Five groups, three columns max, no column longer than five rows.
+//
+// House rule (directive A, 2026-12-18): every destination gets exactly ONE
+// door in this menu. Anything that used to appear twice — /judge, the
+// engineering-software course, /labs — now lives in the group that owns it,
+// and other pages link to it as body copy instead. Courses are first-class:
+// the six curriculum tracks are one tap from the Courses group, and every
+// course is reachable from the track anchor it belongs to.
 export const NAV_GROUPS = [
   {
-    id: "learn",
-    label: "Learn",
+    id: "courses",
+    label: "Courses",
     icon: GraduationCap,
-    footer: { to: "/learn", label: "All courses" },
     columns: [
       {
         label: "Start here",
@@ -48,36 +49,90 @@ export const NAV_GROUPS = [
           { to: "/learn", label: "Curriculum", hint: "Every course, in order", icon: GraduationCap },
           { to: "/next", label: "Next up", hint: "Your next lesson", icon: Compass },
           { to: "/focus", label: "Focus mode", hint: "One lesson, no chrome", icon: Target },
+          { to: "/syllabus", label: "Syllabus map", hint: "Mapped to your course", icon: BookOpen },
         ],
       },
       {
-        label: "Supplemental learning",
+        label: "By track",
         items: [
           {
-            to: "/foundations",
+            to: "/learn",
+            hash: "foundations",
             label: "Foundations",
             hint: "Maths, physics, EE, signals",
             icon: Layers,
           },
           {
-            to: "/courses/$courseId",
-            params: { courseId: "ai" },
-            label: "AI for engineers",
-            hint: "Prompting, agents, evaluation",
-            icon: Workflow,
+            to: "/learn",
+            hash: "physical",
+            label: "Physical",
+            hint: "Board-level hardware",
+            icon: CircuitBoard,
           },
           {
-            to: "/courses/$courseId",
-            params: { courseId: "software" },
-            label: "Engineering software",
-            hint: "CAD, MATLAB, Ghidra, SPICE",
-            icon: Terminal,
+            to: "/learn",
+            hash: "firmware",
+            label: "Firmware",
+            hint: "Reversing what nobody meant you to read",
+            icon: Cpu,
           },
-          { to: "/syllabus", label: "Syllabus map", hint: "Mapped to your course", icon: BookOpen },
         ],
       },
       {
-        label: "Check your progress",
+        label: "By track, continued",
+        items: [
+          {
+            to: "/learn",
+            hash: "analysis",
+            label: "Analysis",
+            hint: "Side channel, faults, crypto",
+            icon: ShieldCheck,
+          },
+          {
+            to: "/learn",
+            hash: "programming",
+            label: "Programming",
+            hint: "Linux CLI, C, the languages",
+            icon: Code2,
+          },
+          {
+            to: "/learn",
+            hash: "craft",
+            label: "Craft",
+            hint: "AI, engineering software, career",
+            icon: Sparkles,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "practice",
+    label: "Practice",
+    icon: FlaskConical,
+    columns: [
+      {
+        label: "Drill",
+        items: [
+          { to: "/drills", label: "Drills", hint: "Timed, repeatable reps", icon: Dumbbell },
+          {
+            to: "/practice",
+            label: "Practice problems",
+            hint: "Worked and unsolved sets",
+            icon: ListChecks,
+          },
+          {
+            to: "/problem-sets",
+            label: "Problem sets",
+            hint: "Chapter problems, worked",
+            icon: ClipboardList,
+          },
+          { to: "/flashcards", label: "Flashcards", hint: "Recall on a schedule", icon: Sparkles },
+          { to: "/games", label: "Games", hint: "Scored simulations", icon: Gamepad2 },
+        ],
+      },
+      {
+        label: "Assess",
         items: [
           {
             to: "/quizzes",
@@ -95,13 +150,25 @@ export const NAV_GROUPS = [
           { to: "/mastery", label: "Mastery", hint: "Weakest first, with a plan", icon: Target },
         ],
       },
+      {
+        label: "Code & compete",
+        items: [
+          {
+            to: "/judge",
+            label: "Programming gym",
+            hint: "Type it whole, get graded",
+            icon: Terminal,
+          },
+          { to: "/ctf", label: "CTF arena", hint: "Puzzles and walkthroughs", icon: Flag },
+          { to: "/playground", label: "Playground", hint: "Ten more ways in", icon: Sparkles },
+        ],
+      },
     ],
   },
   {
-    id: "practice",
-    label: "Practice",
-    icon: FlaskConical,
-    footer: { to: "/labs", label: "Lab bench" },
+    id: "bench",
+    label: "Bench",
+    icon: Wrench,
     columns: [
       {
         label: "Hands-on",
@@ -115,30 +182,6 @@ export const NAV_GROUPS = [
           { to: "/projects", label: "Projects", hint: "The build ladder, in order", icon: Hammer },
           { to: "/builds", label: "Bench builds", hint: "Step by step, at your bench", icon: Wrench },
           {
-            to: "/tools",
-            label: "Electronics tools",
-            hint: "Parts, circuits, meters",
-            icon: CircuitBoard,
-          },
-          { to: "/ctf", label: "CTF arena", hint: "Puzzles and walkthroughs", icon: Flag },
-        ],
-      },
-      {
-        label: "Write & grade",
-        items: [
-          {
-            to: "/judge",
-            label: "Programming gym",
-            hint: "Type it whole, get graded",
-            icon: Terminal,
-          },
-          {
-            to: "/playground",
-            label: "Playground",
-            hint: "Ten more ways in",
-            icon: Sparkles,
-          },
-          {
             to: "/worksheets",
             label: "Lab worksheets",
             hint: "Code a lab, write it up",
@@ -147,67 +190,29 @@ export const NAV_GROUPS = [
         ],
       },
       {
-        label: "Repetition",
-        items: [
-          { to: "/drills", label: "Drills", hint: "Timed, repeatable reps", icon: Dumbbell },
-          {
-            to: "/practice",
-            label: "Practice problems",
-            hint: "Worked and unsolved sets",
-            icon: ListChecks,
-          },
-          { to: "/games", label: "Games", hint: "Scored simulations", icon: Gamepad2 },
-          { to: "/flashcards", label: "Flashcards", hint: "Recall on a schedule", icon: Sparkles },
-          { to: "/problem-sets", label: "Problem sets", hint: "Chapter problems, worked", icon: ListChecks },
-        ],
-      },
-    ],
-  },
-  {
-    id: "programming",
-    label: "Programming",
-    icon: Code2,
-    footer: { to: "/judge", label: "Programming gym" },
-    columns: [
-      {
-        label: "Languages",
+        label: "Instruments",
         items: [
           {
-            to: "/courses/$courseId",
-            params: { courseId: "linuxcli" },
-            label: "Linux CLI",
-            hint: "The shell every tool assumes",
-            icon: Terminal,
+            to: "/tools",
+            label: "Electronics tools",
+            hint: "Parts, circuits, meters",
+            icon: CircuitBoard,
           },
+          { to: "/kit", label: "Bench kit", hint: "Instruments and setup", icon: Cpu },
           {
-            to: "/courses/$courseId",
-            params: { courseId: "c" },
-            label: "C on the Metal",
-            hint: "Fixed widths, pointers, masks — live",
-            icon: Code2,
+            to: "/required-hardware",
+            label: "Required hardware",
+            hint: "Every instrument, by category",
+            icon: Layers,
           },
-          { to: "/learn", label: "Python", hint: "Automation and lab glue — pour queued", icon: Code2 },
-          { to: "/learn", label: "C++", hint: "Modern toolchains, RAII — pour queued", icon: Code2 },
-          { to: "/learn", label: "Assembly", hint: "Read what the CPU reads — pour queued", icon: Code2 },
         ],
       },
       {
-        label: "More languages",
+        label: "Logbook",
         items: [
-          { to: "/learn", label: "Rust", hint: "Memory safety, on purpose — pour queued", icon: Code2 },
-          {
-            to: "/judge",
-            label: "Programming gym",
-            hint: "Free practice, all languages",
-            icon: Terminal,
-          },
-          {
-            to: "/courses/$courseId",
-            params: { courseId: "software" },
-            label: "Engineering software",
-            hint: "CAD, MATLAB, Ghidra, SPICE",
-            icon: Terminal,
-          },
+          { to: "/sops", label: "Tool SOPs", hint: "Step by step", icon: Wrench },
+          { to: "/bench-log", label: "Bench log", hint: "Your own measurements", icon: ClipboardList },
+          { to: "/lab-photos", label: "Bench photos", hint: "Real setups, close up", icon: Camera },
         ],
       },
     ],
@@ -216,7 +221,6 @@ export const NAV_GROUPS = [
     id: "reference",
     label: "Reference",
     icon: Library,
-    footer: { to: "/search", label: "Search everything" },
     columns: [
       {
         label: "Look it up",
@@ -228,27 +232,21 @@ export const NAV_GROUPS = [
         ],
       },
       {
-        label: "At the bench",
+        label: "Elsewhere",
         items: [
-          { to: "/sops", label: "Tool SOPs", hint: "Step by step", icon: Wrench },
-          {
-            to: "/required-hardware",
-            label: "Required hardware",
-            hint: "Every instrument, by category",
-            icon: Layers,
-          },
-          { to: "/kit", label: "Bench kit", hint: "Instruments and setup", icon: Cpu },
-          { to: "/lab-photos", label: "Bench photos", hint: "Real setups, close up", icon: Camera },
-          { to: "/bench-log", label: "Bench log", hint: "Your own measurements", icon: ClipboardList },
+          { to: "/works-cited", label: "Works cited", hint: "Every reference, aggregated", icon: BookMarked },
+          { to: "/newsfeed", label: "The wire", hint: "New research, live", icon: Rss },
+          { to: "/community", label: "Community", hint: "Feeds, meetups, hubs", icon: Compass },
+          { to: "/further-education", label: "Further education", hint: "Courses, books, lectures", icon: Compass },
+          { to: "/privacy", label: "Privacy & security", hint: "OS, VPNs, hygiene", icon: ShieldCheck },
         ],
       },
     ],
   },
   {
-    id: "beyond",
-    label: "Beyond",
-    icon: Compass,
-    footer: { to: "/career", label: "Career & craft" },
+    id: "career",
+    label: "Career",
+    icon: BookMarked,
     columns: [
       {
         label: "Career",
@@ -259,31 +257,16 @@ export const NAV_GROUPS = [
             params: { courseId: "career" },
             label: "Career & craft",
             hint: "Resume, portfolio, GitHub",
-            icon: BookMarked,
+            icon: GraduationCap,
           },
-          {
-            to: "/interview",
-            label: "Interview prep",
-            hint: "Generic to the hardest",
-            icon: MessagesSquare,
-          },
+          { to: "/interview", label: "Interview prep", hint: "Generic to the hardest", icon: MessagesSquare },
           { to: "/mock-interview", label: "Mock interview", hint: "Scored, with a rubric", icon: Mic },
-          { to: "/resume-grader", label: "Resume grader", hint: "Screened against the level", icon: FileSearch },
-        ],
-      },
-      {
-        label: "Elsewhere",
-        items: [
           {
-            to: "/further-education",
-            label: "Further education",
-            hint: "Courses, books, lectures",
-            icon: Compass,
+            to: "/resume-grader",
+            label: "Resume grader",
+            hint: "Screened against the level",
+            icon: FileSearch,
           },
-          { to: "/community", label: "Community", hint: "Feeds, meetups, hubs", icon: Compass },
-          { to: "/newsfeed", label: "The wire", hint: "New research, live", icon: Rss },
-          { to: "/works-cited", label: "Works cited", hint: "Every reference, aggregated", icon: BookMarked },
-          { to: "/privacy", label: "Privacy & security", hint: "OS, VPNs, hygiene", icon: ShieldCheck },
         ],
       },
     ],

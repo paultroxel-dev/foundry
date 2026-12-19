@@ -42,6 +42,7 @@ export default function MobileMenu({ onNavigate }) {
                         to={item.to}
                         params={item.params}
                         search={item.search}
+                        hash={item.hash}
                         onClick={onNavigate}
                         className="flex min-h-[52px] items-center gap-3 rounded-lg px-2 active:bg-white/[0.05]"
                       >
@@ -58,13 +59,15 @@ export default function MobileMenu({ onNavigate }) {
                     ))}
                   </div>
                 ))}
-                <Link
-                  to={group.footer.to}
-                  onClick={onNavigate}
-                  className="mt-1 flex h-11 items-center px-2 font-mono text-[10px] uppercase tracking-[0.14em] text-mint/80"
-                >
-                  {group.footer.label} →
-                </Link>
+                {group.footer && (
+                  <Link
+                    to={group.footer.to}
+                    onClick={onNavigate}
+                    className="mt-1 flex h-11 items-center px-2 font-mono text-[10px] uppercase tracking-[0.14em] text-mint/80"
+                  >
+                    {group.footer.label} →
+                  </Link>
+                  )}
               </div>
             )}
           </div>

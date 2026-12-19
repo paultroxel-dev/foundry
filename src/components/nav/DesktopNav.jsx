@@ -10,6 +10,7 @@ function Row({ item, onNavigate }) {
       to={item.to}
       params={item.params}
       search={item.search}
+      hash={item.hash}
       onClick={onNavigate}
       className="group flex h-14 items-center gap-3 rounded-[10px] px-3 transition-colors hover:bg-white/[0.05]"
     >
@@ -113,16 +114,19 @@ export default function DesktopNav() {
                 ))}
               </div>
 
-              <div className="mt-5 flex justify-end border-t border-white/[0.07] pt-3">
-                <Link
-                  to={group.footer.to}
-                  onClick={() => setOpen(null)}
-                  className="group flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-mint/80 transition-colors hover:text-mint"
-                >
-                  {group.footer.label}
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                </Link>
-              </div>
+              {group.footer && (
+                <div className="mt-5 flex justify-end border-t border-white/[0.07] pt-3">
+                  <Link
+                    to={group.footer.to}
+                    onClick={() => setOpen(null)}
+                    className="group flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-mint/80 transition-colors hover:text-mint"
+                  >
+                    {group.footer.label}
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </Link>
+                </div>
+              )}
+
             </div>
           </div>
         </>

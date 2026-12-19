@@ -98,7 +98,7 @@ function Learn() {
           const courses = COURSES.filter((c) => c.track === track.id);
           if (!courses.length) return null;
           return (
-            <section key={track.id}>
+            <section key={track.id} id={track.id} className="scroll-mt-24">
               <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-white/[0.07] pb-4">
                 <div className="flex items-baseline gap-3">
                   <h2 className="font-heading text-lg font-medium tracking-tight text-foreground">
