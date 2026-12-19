@@ -3,7 +3,7 @@ export default {
   track: "integrations",
   twin: { kind: "subject", id: "electrical", label: "Electrical engineering" },
   title: "Circuit Analysis for Attackers",
-  short: "Circuit Analysis",
+  short: "Circuit Analysis for Attackers",
   blurb:
     "Not a re-teach. The four results from circuit theory that decide whether your measurement is real: loading, time constants, transmission lines, and power integrity.",
   level: "Refresher",
